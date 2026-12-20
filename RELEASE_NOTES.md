@@ -1,11 +1,11 @@
-# v1.0.0
+# v1.0.1
 
 ### 한국어
-- **BayzUI - Fishing** 정식 첫 출시 (WoW Forever 1.60.1 대응).
-- 원버튼 낚시로 낚싯대·미끼 자동 적용, 조개 자동 개봉, 안전한 캐스팅 지원.
-- 세션 통계 HUD, 어종별 포획 확률 도감, 길드·파티와 공유하는 세계지도 물고기 떼 표시.
+- 낚시 HUD 미끼 버튼이 키 누름 시전 설정에서도 정상 작동하도록 수정하고 전투 중 HUD 오염 방지 및 추천 낚시터 길찾기를 안정화했습니다.
+- 실시간 공유 낚시 떼 경과 시간 표시와 시세 조회(로컬/공유 시세 구분)를 정확하게 수정했습니다.
+- 미니게임 클리어 팝업(ESC 닫기 지원)을 추가하고 리듬 게임 패드 취소 시 키보드 입력 잠금 해제 버그를 수정했습니다.
 
 ### English
-- Initial release of **BayzUI - Fishing** for WoW Forever 1.60.1.
-- One-button fishing automatically equips your best rod, applies lures, opens clams, and casts cleanly.
-- Session HUD, catch journal with drop rates, and world map fish pool markers shared with guild & party.
+- Fixed the HUD lure button under ActionButtonUseKeyDown, hardened HUD combat safety, and improved fishing spot waypoint routing.
+- Fixed live shared fishing pool age timestamps and local vs. shared market price attribution.
+- Added mini-game clear popups with Escape dismissal and fixed gamepad cancel leaking keyboard capture in Rhythm.
