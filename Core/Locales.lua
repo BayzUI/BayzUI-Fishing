@@ -63,6 +63,15 @@ translationHelper.enUS = {
     ["낚음"] = "Caught",
     ["성공률"] = "Success",
     ["시간당"] = "Per hour",
+    ["수익"] = "Gold",
+    ["황금 어장"] = "Golden",
+    ["오늘의 황금 어장 TOP 5"] = "Today's Golden Spots TOP 5",
+    ["어종 시계"] = "Fish Clock",
+    ["어장 보기"] = "Spot",
+    ["지도"] = "Map",
+    ["새로고침"] = "Refresh",
+    ["예상 시간당 골드 (시세 기준)"] = "Estimated G/hr from market/vendor prices",
+    ["시세 정보가 없으면 상점가로 계산해요"] = "Uses vendor prices when no market scan is cached",
     ["낚시 종료"] = "Stop fishing",
     ["이번 세션을 마치고 평소 무기로 바꿉니다."] = "Ends this session and switches back to your weapons.",
     ["숙련 %s%d|r%s%s"] = "Skill %s%d|r%s%s",
@@ -2179,3 +2188,33 @@ translationHelper.esES["이 근처 %d곳 더 (지도에 작은 점으로 표시)
 translationHelper.ruRU["이 근처 %d곳 더 (지도에 작은 점으로 표시)"] = "Ещё %d рядом (маленькие точки на карте)"
 translationHelper.zhCN["이 근처 %d곳 더 (지도에 작은 점으로 표시)"] = "附近还有 %d 处（地图上的小点）"
 translationHelper.zhTW["이 근처 %d곳 더 (지도에 작은 점으로 표시)"] = "附近還有 %d 處（地圖上的小點）"
+
+local hudQolKeys = {
+    "배경음",
+    "백그라운드 소리",
+    "게임 창이 뒤에 있어도 찌 소리가 들리게 합니다. 낚시를 마치면 원래 설정으로 돌아갑니다.",
+    "클릭: 백그라운드 소리 켜기/끄기",
+    "낚시 종료 시 자동으로 원래 값으로 복원됩니다.",
+    "미끼 상태",
+    "미끼가 만료되었어요!",
+    "클릭: 미끼 자동 사용 켜기/끄기",
+    "준비된 미끼: %s (+%d · %d개)",
+    "가방에 사용할 수 있는 미끼가 없어요.",
+    "확인",
+    "취소",
+}
+local hudQolTranslations = {
+    enUS = { "BG", "Sound in Background", "Keeps game audio playing while tabbed out so you never miss a splash. Restores automatically when fishing stops.", "Click: Toggle sound in background", "Will restore to your previous setting when fishing stops.", "Lure Status", "Fishing lure expired!", "Click: Toggle auto-lure", "Ready lure: %s (+%d · %d)", "No usable lure in bags.", "Confirm", "Cancel" },
+    deDE = { "HG", "Hintergrundton", "Lässt den Spielton im Hintergrund weiterlaufen, damit du keinen Biss verpasst. Wird beim Beenden wiederhergestellt.", "Klick: Hintergrundton an/aus", "Wird beim Beenden des Angelns zurückgesetzt.", "Köderstatus", "Angelköder abgelaufen!", "Klick: Auto-Köder an/aus", "Bereiter Köder: %s (+%d · %d)", "Kein benutzbarer Köder in den Taschen.", "Bestätigen", "Abbrechen" },
+    frFR = { "AP", "Son en arrière-plan", "Garde le son actif en arrière-plan pour entendre le bouchon. Rétabli automatiquement à la fin de la pêche.", "Clic : Activer/désactiver le son en arrière-plan", "Sera rétabli à votre réglage initial en arrêtant la pêche.", "État de l'appât", "Votre appât a expiré !", "Clic : Activer/désactiver l'appât auto", "Appât prêt : %s (+%d · %d)", "Aucun appât utilisable dans vos sacs.", "Confirmer", "Annuler" },
+    esES = { "BG", "Sonido en segundo plano", "Mantiene el sonido del juego en segundo plano para oír la picada. Se restaura al terminar de pescar.", "Clic: Activar/desactivar sonido en segundo plano", "Se restaurará a tu ajuste previo al dejar de pescar.", "Estado del cebo", "¡El cebo de pesca ha expirado!", "Clic: Activar/desactivar cebo automático", "Cebo listo: %s (+%d · %d)", "No hay cebos utilizables en las bolsas.", "Confirmar", "Cancelar" },
+    ruRU = { "Фон", "Звук в фоне", "Оставляет звук игры в фоновом режиме, чтобы не пропустить поклёвку. Восстановится после рыбалки.", "Клик: вкл/выкл звук в фоне", "Вернётся к прежнему значению по окончании рыбалки.", "Наживка", "Действие наживки закончилось!", "Клик: вкл/выкл авто-наживку", "Готовая наживка: %s (+%d · %d)", "В сумках нет подходящей наживки.", "Подтвердить", "Отмена" },
+    zhCN = { "后台", "后台声音", "切换窗口时保持游戏声音播放，不错过咬钩水花声。结束钓鱼后自动恢复原设置。", "点击：开关后台声音", "结束钓鱼时将自动恢复原设置。", "鱼饵状态", "鱼饵效果已过期！", "点击：开关自动鱼饵", "可用鱼饵：%s (+%d · %d个)", "背包中没有可用的鱼饵。", "确认", "取消" },
+    zhTW = { "背景", "背景聲音", "切換視窗時保持遊戲聲音播放，不錯過咬鉤水花聲。結束釣魚後自動恢復原設定。", "點擊：開關背景聲音", "結束釣魚時將自動恢復原設定。", "魚餌狀態", "魚餌效果已過期！", "點擊：開關自動魚餌", "可用魚餌：%s (+%d · %d個)", "背包中沒有可用的魚餌。", "確認", "取消" },
+}
+for locale, list in pairs(hudQolTranslations) do
+    local dst = translationHelper[locale]
+    if dst then
+        for i, key in ipairs(hudQolKeys) do dst[key] = list[i] end
+    end
+end

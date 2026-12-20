@@ -49,6 +49,7 @@ Modules\GearManager.lua
 Modules\CatchLog.lua
 Modules\FishingLog.lua
 Modules\ExpectedRates.lua
+Modules\GoldAndClock.lua
 Modules\TooltipHook.lua
 Modules\PartyGuildSync.lua
 UI\MapPins.lua
@@ -56,11 +57,17 @@ UI\Pins.xml
 UI\MapLegend.lua
 UI\MapDockButton.lua
 Libs\BayzUIMiniGames\MiniGames.lua
+Libs\BayzUIMiniGames\Rankings.lua
 Libs\BayzUIMiniGames\Games\Minesweeper.lua
 Libs\BayzUIMiniGames\Games\Memory.lua
 Libs\BayzUIMiniGames\Games\Puzzle.lua
 Libs\BayzUIMiniGames\Games\Solitaire.lua
 Libs\BayzUIMiniGames\Games\Sudoku.lua
+Libs\BayzUIMiniGames\Games\RhythmCharts.lua
+Libs\BayzUIMiniGames\Games\RhythmEngine.lua
+Libs\BayzUIMiniGames\Games\Rhythm.lua
+Libs\BayzUIMiniGames\Games\BubbleEngine.lua
+Libs\BayzUIMiniGames\Games\Bubble.lua
 Libs\BayzUISettings\Settings.lua
 UI\HUD.lua
 UI\JournalWindow.lua

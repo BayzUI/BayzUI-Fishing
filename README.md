@@ -3,7 +3,7 @@
 ## CurseForge
 
 - **Project ID / 프로젝트 ID:** `1743389`
-- **Project page / 프로젝트 페이지:** [BayzUI-Fishing](https://www.curseforge.com/wow/addons/wowsmartfishing)
+- **Project page / 프로젝트 페이지:** [BayzUI-Fishing](https://www.curseforge.com/wow/addons/bayzui-fishing)
 
 **[한국어](#한국어) · [English](#english)**
 

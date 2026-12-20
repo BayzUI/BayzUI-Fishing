@@ -96,7 +96,7 @@ local subByName
 function DropRateCalculator.assembleSubIndex()
     subByName = {}
     for areaID, recordEntry in pairs(dungeonCatalog.subzones) do
-        local apiInfo = C_Map.GetAreaInfo and C_Map.GetAreaInfo(areaID)
+        local apiInfo = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(areaID)
         local displayName = type(apiInfo) == "table" and apiInfo.name or apiInfo
         if displayName and displayName ~= "" then
             subByName[recordEntry.m] = subByName[recordEntry.m] or {}
@@ -203,7 +203,7 @@ function ns:OtherFishOnMap(mapID, shown, withZone)
     if withZone and zoneRef then add(ns:ExpectedZone(mapID) or {}, zoneRef.s, ns:MapName(mapID)) end
     for areaID, recordEntry in pairs(dungeonCatalog.subzones) do
         if recordEntry.m == mapID then
-            local apiInfo = C_Map.GetAreaInfo and C_Map.GetAreaInfo(areaID)
+            local apiInfo = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(areaID)
             local placeName = type(apiInfo) == "table" and apiInfo.name or apiInfo
             add(DropRateCalculator.toMap(recordEntry.f), recordEntry.s or (zoneRef and zoneRef.s), placeName)
         end
@@ -237,7 +237,7 @@ function ns:WaterSpotsOnMap(mapID, filterFish)
             if recordEntry then
                 fish = DropRateCalculator.toMap(recordEntry.f)
                 skill = recordEntry.s or zoneRef.s
-                local apiInfo = C_Map.GetAreaInfo and C_Map.GetAreaInfo(tableArea)
+                local apiInfo = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(tableArea)
                 place = type(apiInfo) == "table" and apiInfo.name or apiInfo
             end
         end
@@ -326,7 +326,7 @@ function ns:ResolveContinentMapID(mapID)
     if continentCache[mapID] ~= nil then return continentCache[mapID] or nil end
     local entityID, guard, found = mapID, 0, false
     while entityID and entityID ~= 0 and guard < 10 do
-        local apiInfo = C_Map.GetMapInfo(entityID)
+        local apiInfo = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(entityID)
         if not apiInfo then break end
         if Enum and Enum.UIMapType and apiInfo.mapType == Enum.UIMapType.Continent then found = entityID break end
         entityID = apiInfo.parentMapID

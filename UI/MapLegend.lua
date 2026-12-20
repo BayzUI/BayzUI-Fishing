@@ -79,6 +79,7 @@ function ZoneDropRateLegend.buildLegend(anchor)
     if ns.Skin then ns.Skin.Window(windowFrame) end
     windowFrame:SetWidth(frameWidth)
     windowFrame:SetFrameLevel(anchor:GetFrameLevel() + 10)
+    windowFrame:SetClampedToScreen(true)
     windowFrame:EnableMouse(true)
 
     local headerBg = windowFrame:CreateTexture(nil, "BACKGROUND")
@@ -94,22 +95,28 @@ function ZoneDropRateLegend.buildLegend(anchor)
     headerLine:SetColorTexture(unpack(StyleService.accent))
     if ns.Skin then ns.Skin.Header(windowFrame, headerLine, headerBg) end
 
+    local look = rawget(_G, "BayzUILook")
+
     windowFrame.closeBtn = CreateFrame("Button", nil, windowFrame, "BackdropTemplate")
     StyleService:Panel(windowFrame.closeBtn, StyleService.bg, StyleService.border)
-    if ns.Skin then ns.Skin.Button(windowFrame.closeBtn, "red") end
     windowFrame.closeBtn:SetSize(20, 20)
     windowFrame.closeBtn:SetPoint("TOPRIGHT", -5, -5)
-    windowFrame.closeBtn.t = StyleService:Text(windowFrame.closeBtn, 12, StyleService.muted)
-    windowFrame.closeBtn.t:SetPoint("CENTER", 0, 0)
-    windowFrame.closeBtn.t:SetJustifyH("CENTER")
-    windowFrame.closeBtn.t:SetText("X")
-    windowFrame.closeBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(unpack(StyleService.accent))
-        self.t:SetTextColor(unpack(StyleService.text))
+    windowFrame.closeBtn.label = StyleService:Text(windowFrame.closeBtn, 12, { 1, 1, 1, 1 }, { outline = true })
+    windowFrame.closeBtn.label:SetPoint("CENTER", 0, 0)
+    windowFrame.closeBtn.label:SetJustifyH("CENTER")
+    windowFrame.closeBtn.label:SetText("×")
+    windowFrame.closeBtn.t = windowFrame.closeBtn.label
+    if ns.Skin then ns.Skin.Button(windowFrame.closeBtn, "red") end
+    if type(look) == "table" and type(look.ControlIcon) == "function" then
+        pcall(look.ControlIcon, windowFrame.closeBtn, "close", 11, windowFrame.closeBtn.label, true)
+    end
+    windowFrame.closeBtn:HookScript("OnEnter", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.accent)) end
+        self.t:SetTextColor(1, 1, 1, 1)
     end)
-    windowFrame.closeBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(unpack(StyleService.border))
-        self.t:SetTextColor(unpack(StyleService.muted))
+    windowFrame.closeBtn:HookScript("OnLeave", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.border)) end
+        self.t:SetTextColor(1, 0.96, 0.95, 1)
     end)
     windowFrame.closeBtn:SetScript("OnClick", function()
         ns.settings.legendCollapsed = true
@@ -118,23 +125,24 @@ function ZoneDropRateLegend.buildLegend(anchor)
 
     windowFrame.cfgBtn = CreateFrame("Button", nil, windowFrame, "BackdropTemplate")
     StyleService:Panel(windowFrame.cfgBtn, StyleService.bg, StyleService.border)
-    if ns.Skin then ns.Skin.Button(windowFrame.cfgBtn) end
-    windowFrame.cfgBtn:SetSize(40, 20)
+    windowFrame.cfgBtn:SetSize(44, 20)
     windowFrame.cfgBtn:SetPoint("RIGHT", windowFrame.closeBtn, "LEFT", -3, 0)
-    windowFrame.cfgBtn.t = StyleService:Text(windowFrame.cfgBtn, 10, StyleService.text)
-    windowFrame.cfgBtn.t:SetPoint("CENTER", 0, 0)
-    windowFrame.cfgBtn.t:SetJustifyH("CENTER")
-    windowFrame.cfgBtn.t:SetText(L["설정"])
-    windowFrame.cfgBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(unpack(StyleService.accent))
+    windowFrame.cfgBtn.label = StyleService:Text(windowFrame.cfgBtn, 10, StyleService.text)
+    windowFrame.cfgBtn.label:SetPoint("CENTER", 0, 0)
+    windowFrame.cfgBtn.label:SetJustifyH("CENTER")
+    windowFrame.cfgBtn.label:SetText(L["설정"])
+    windowFrame.cfgBtn.t = windowFrame.cfgBtn.label
+    if ns.Skin then ns.Skin.Button(windowFrame.cfgBtn) end
+    windowFrame.cfgBtn:HookScript("OnEnter", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.accent)) end
         self.t:SetTextColor(unpack(StyleService.accent))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("BayzUI - Fishing", unpack(StyleService.accent))
         GameTooltip:AddLine(L["왼쪽 클릭"] .. ": " .. L["설정"] .. " (/bzfish config)", 0.929, 0.957, 0.969)
         GameTooltip:Show()
     end)
-    windowFrame.cfgBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(unpack(StyleService.border))
+    windowFrame.cfgBtn:HookScript("OnLeave", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.border)) end
         self.t:SetTextColor(unpack(StyleService.text))
         GameTooltip:Hide()
     end)
@@ -144,15 +152,16 @@ function ZoneDropRateLegend.buildLegend(anchor)
 
     windowFrame.pinsBtn = CreateFrame("Button", nil, windowFrame, "BackdropTemplate")
     StyleService:Panel(windowFrame.pinsBtn, StyleService.bg, StyleService.border)
-    if ns.Skin then ns.Skin.Button(windowFrame.pinsBtn) end
     windowFrame.pinsBtn:SetSize(56, 20)
     windowFrame.pinsBtn:SetPoint("RIGHT", windowFrame.cfgBtn, "LEFT", -3, 0)
-    windowFrame.pinsBtn.t = StyleService:Text(windowFrame.pinsBtn, 10, StyleService.text)
-    windowFrame.pinsBtn.t:SetPoint("CENTER", 0, 0)
-    windowFrame.pinsBtn.t:SetJustifyH("CENTER")
-    windowFrame.pinsBtn.t:SetText(ns.settings.showPins and L["핀 숨김"] or L["핀 표시"])
-    windowFrame.pinsBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(unpack(StyleService.accent))
+    windowFrame.pinsBtn.label = StyleService:Text(windowFrame.pinsBtn, 10, StyleService.text)
+    windowFrame.pinsBtn.label:SetPoint("CENTER", 0, 0)
+    windowFrame.pinsBtn.label:SetJustifyH("CENTER")
+    windowFrame.pinsBtn.label:SetText(ns.settings.showPins and L["핀 숨김"] or L["핀 표시"])
+    windowFrame.pinsBtn.t = windowFrame.pinsBtn.label
+    if ns.Skin then ns.Skin.Button(windowFrame.pinsBtn) end
+    windowFrame.pinsBtn:HookScript("OnEnter", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.accent)) end
         self.t:SetTextColor(unpack(StyleService.accent))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(L["지도에 낚시 지점 표시"], unpack(StyleService.accent))
@@ -160,8 +169,8 @@ function ZoneDropRateLegend.buildLegend(anchor)
         GameTooltip:Show()
         if _G.BayzUITooltipTagSizer and _G.BayzUITooltipTagSizer.Refit then pcall(_G.BayzUITooltipTagSizer.Refit, GameTooltip) end
     end)
-    windowFrame.pinsBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(unpack(StyleService.border))
+    windowFrame.pinsBtn:HookScript("OnLeave", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.border)) end
         self.t:SetTextColor(unpack(StyleService.text))
         GameTooltip:Hide()
     end)
@@ -173,15 +182,16 @@ function ZoneDropRateLegend.buildLegend(anchor)
 
     windowFrame.resetFilterBtn = CreateFrame("Button", nil, windowFrame, "BackdropTemplate")
     StyleService:Panel(windowFrame.resetFilterBtn, StyleService.bgSub, StyleService.border)
-    if ns.Skin then ns.Skin.Button(windowFrame.resetFilterBtn) end
-    windowFrame.resetFilterBtn:SetSize(42, 20)
+    windowFrame.resetFilterBtn:SetSize(52, 20)
     windowFrame.resetFilterBtn:SetPoint("TOPRIGHT", -6, -35)
-    windowFrame.resetFilterBtn.t = StyleService:Text(windowFrame.resetFilterBtn, 10, StyleService.text)
-    windowFrame.resetFilterBtn.t:SetPoint("CENTER", 0, 0)
-    windowFrame.resetFilterBtn.t:SetJustifyH("CENTER")
-    windowFrame.resetFilterBtn.t:SetText(L["모든 물고기"])
-    windowFrame.resetFilterBtn:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(unpack(StyleService.accent))
+    windowFrame.resetFilterBtn.label = StyleService:Text(windowFrame.resetFilterBtn, 10, StyleService.text)
+    windowFrame.resetFilterBtn.label:SetPoint("CENTER", 0, 0)
+    windowFrame.resetFilterBtn.label:SetJustifyH("CENTER")
+    windowFrame.resetFilterBtn.label:SetText(L["모든 물고기"])
+    windowFrame.resetFilterBtn.t = windowFrame.resetFilterBtn.label
+    if ns.Skin then ns.Skin.Button(windowFrame.resetFilterBtn) end
+    windowFrame.resetFilterBtn:HookScript("OnEnter", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.accent)) end
         self.t:SetTextColor(unpack(StyleService.accent))
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(L["선택 해제 (모든 물고기 보기)"], 1, 1, 1)
@@ -189,8 +199,8 @@ function ZoneDropRateLegend.buildLegend(anchor)
         GameTooltip:Show()
         if _G.BayzUITooltipTagSizer and _G.BayzUITooltipTagSizer.Refit then pcall(_G.BayzUITooltipTagSizer.Refit, GameTooltip) end
     end)
-    windowFrame.resetFilterBtn:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(unpack(StyleService.border))
+    windowFrame.resetFilterBtn:HookScript("OnLeave", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.border)) end
         self.t:SetTextColor(unpack(StyleService.text))
         GameTooltip:Hide()
     end)
@@ -238,6 +248,7 @@ function ZoneDropRateLegend.buildLegend(anchor)
     windowFrame:SetScript("OnMouseWheel", function(_, delta)
         ZoneDropRateLegend.scrollBy(-(delta or 0) * 3)
     end)
+    ZoneDropRateLegend.fitHeaderButtons(windowFrame)
     return windowFrame
 end
 
@@ -335,14 +346,24 @@ function ZoneDropRateLegend.collectFish(expected, mapID, minPct)
 end
 
 function ZoneDropRateLegend.fitHeaderButtons(frame)
+    if not frame then return end
     local kit = ns.UIKit
-    if not (kit and kit.SizeButtonToText) then return end
-    if frame.cfgBtn and frame.cfgBtn.t then kit:SizeButtonToText(frame.cfgBtn, frame.cfgBtn.t, 40, 84, 10) end
-    if frame.pinsBtn and frame.pinsBtn.t then
-        kit:SizeButtonToText(frame.pinsBtn, frame.pinsBtn.t, 56, 110, 10)
-        frame:SetWidth(math.max(frameWidth, frame.cfgBtn:GetWidth() + frame.pinsBtn:GetWidth() + 141))
+    local function fitBtn(btn, minW, maxW, pad)
+        if not (btn and btn.t) then return minW end
+        if btn.t.SetWordWrap then btn.t:SetWordWrap(false) end
+        if kit and kit.SizeButtonToText then
+            kit:SizeButtonToText(btn, btn.t, minW, maxW, pad)
+        else
+            local getW = btn.t.GetUnboundedStringWidth or btn.t.GetStringWidth
+            local tw = (type(getW) == "function" and tonumber(getW(btn.t))) or 0
+            btn:SetWidth(math.min(maxW, math.max(minW, math.ceil(tw + pad))))
+        end
+        return btn:GetWidth() or minW
     end
-    if frame.resetFilterBtn and frame.resetFilterBtn.t then kit:SizeButtonToText(frame.resetFilterBtn, frame.resetFilterBtn.t, 42, 90, 10) end
+    local cfgW = fitBtn(frame.cfgBtn, 46, 136, 16)
+    local pinsW = fitBtn(frame.pinsBtn, 58, 168, 16)
+    fitBtn(frame.resetFilterBtn, 54, 152, 16)
+    frame:SetWidth(math.max(frameWidth, cfgW + pinsW + 156))
 end
 
 function ZoneDropRateLegend.roomForRows()

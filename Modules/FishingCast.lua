@@ -34,19 +34,30 @@ local channeling = false
 
 local moving = false
 
+local function getSpellName(spellID)
+    if not spellID then return nil end
+    if C_Spell and C_Spell.GetSpellName then
+        return C_Spell.GetSpellName(spellID)
+    end
+    if GetSpellInfo then
+        return (GetSpellInfo(spellID))
+    end
+    return nil
+end
+
 function DoubleClickCastEngine.resolveFishingSpellName()
     for _, entityID in ipairs(FISHING_IDS) do
         if IsPlayerSpell(entityID) then
-            return C_Spell.GetSpellName(entityID)
+            return getSpellName(entityID)
         end
     end
-    return C_Spell.GetSpellName(7620)
+    return getSpellName(7620)
 end
 
 function DoubleClickCastEngine.hasFishingSpell(spellID)
     spellID = ns.CoerceSafeNumber(spellID)
     if spellID and FISHING_SET[spellID] then return true end
-    local displayName = spellID and C_Spell.GetSpellName(spellID)
+    local displayName = spellID and getSpellName(spellID)
     return displayName ~= nil and displayName == DoubleClickCastEngine.resolveFishingSpellName()
 end
 
@@ -94,7 +105,8 @@ local keyClam
 local tradeWindows = {}
 
 local function clamBagCount(itemID)
-    return ns.CoerceSafeNumber(ns.UnwrapSafeValue(C_Item.GetItemCount, itemID))
+    local countFn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    return ns.CoerceSafeNumber(ns.UnwrapSafeValue(countFn, itemID))
 end
 
 local function hasRecentFishingLoot()
@@ -265,12 +277,13 @@ function DoubleClickCastEngine.isClamLoot()
     local onlyContents = true
     for slot = 1, numItems do
         local guid = ns.CoerceSafeString(ns.UnwrapSafeValue(GetLootSourceInfo, slot))
-        if guid and guid:match("^Item%-") and C_Item.GetItemIDByGUID then
+        if guid and guid:match("^Item%-") and C_Item and C_Item.GetItemIDByGUID then
             local sourceID = ns.CoerceSafeNumber(ns.UnwrapSafeValue(C_Item.GetItemIDByGUID, guid))
             if sourceID and CLAM_SET[sourceID] then return true end
         end
         local link = ns.CoerceSafeString(ns.UnwrapSafeValue(GetLootSlotLink, slot))
-        local itemID = link and ns.CoerceSafeNumber(ns.UnwrapSafeValue(C_Item.GetItemInfoInstant, link))
+        local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+        local itemID = link and ns.CoerceSafeNumber(ns.UnwrapSafeValue(instant, link))
         if not (itemID and CLAM_CONTENTS[itemID]) then onlyContents = false end
     end
     return onlyContents and lastClamUseAt and GetTime() - lastClamUseAt <= 5
@@ -637,7 +650,8 @@ local function onClamLoot(isAutoLoot)
         fishingLootAt = GetTime()
         for slot = 1, (ns.CoerceSafeNumber(ns.UnwrapSafeValue(GetNumLootItems)) or 0) do
             local link = ns.CoerceSafeString(ns.UnwrapSafeValue(GetLootSlotLink, slot))
-            local itemID = link and ns.CoerceSafeNumber(ns.UnwrapSafeValue(C_Item.GetItemInfoInstant, link))
+            local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+            local itemID = link and ns.CoerceSafeNumber(ns.UnwrapSafeValue(instant, link))
             if itemID and CLAM_SET[itemID] and catchSlots[slot] == nil then
                 local _, _, quantity = ns.UnwrapSafeValue(GetLootSlotInfo, slot)
                 catchSlots[slot] = { itemID = itemID, quantity = math.max(1, ns.CoerceSafeNumber(quantity) or 1) }

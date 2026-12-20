@@ -198,26 +198,76 @@ function LogWindow.Build()
     end)
     tinsert(UISpecialFrames, "BayzUI_FishingLogWindow")
 
+    local topAccent = f:CreateTexture(nil, "ARTWORK", nil, 3)
+    topAccent:SetPoint("TOPLEFT", 1, -1)
+    topAccent:SetPoint("TOPRIGHT", -1, -1)
+    topAccent:SetHeight(2)
+    topAccent:SetColorTexture(StyleService.accent[1], StyleService.accent[2], StyleService.accent[3], 0.95)
+
+    local headerBg = f:CreateTexture(nil, "BACKGROUND", nil, -4)
+    headerBg:SetPoint("TOPLEFT", 1, -1)
+    headerBg:SetPoint("TOPRIGHT", -1, -1)
+    headerBg:SetHeight(48)
+    headerBg:SetColorTexture(unpack(StyleService.bgSub))
+
+    local headerLine = f:CreateTexture(nil, "ARTWORK", nil, 2)
+    headerLine:SetPoint("TOPLEFT", headerBg, "BOTTOMLEFT", 0, 0)
+    headerLine:SetPoint("TOPRIGHT", headerBg, "BOTTOMRIGHT", 0, 0)
+    headerLine:SetHeight(2)
+    headerLine:SetColorTexture(unpack(StyleService.accent))
+
     f.logo = f:CreateTexture(nil, "ARTWORK")
     f.logo:SetSize(26, 26)
-    f.logo:SetPoint("TOPLEFT", PAD, -PAD)
+    f.logo:SetPoint("TOPLEFT", PAD, -11)
     f.logo:SetTexture(StyleService.ICON)
     StyleService:Round(f, f.logo)
 
-    f.title = StyleService:Text(f, 14)
+    f.title = StyleService:Text(f, 14, StyleService.text, { outline = true })
     f.title:SetPoint("TOPLEFT", f.logo, "TOPRIGHT", 10, -1)
     f.counts = StyleService:Text(f, 10, StyleService.muted)
-    f.counts:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -3)
+    f.counts:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -2)
 
-    local close = CreateFrame("Button", nil, f)
+    if ns.Skin and ns.Skin.Header then ns.Skin.Header(f, headerLine, headerBg) end
+
+    local close = CreateFrame("Button", nil, f, "BackdropTemplate")
     close:SetSize(22, 22)
-    close:SetPoint("TOPRIGHT", -8, -8)
-    close.t = StyleService:Text(close, 16, StyleService.muted)
-    close.t:SetPoint("CENTER")
-    close.t:SetText("×")
-    close:SetScript("OnEnter", function(self) self.t:SetTextColor(unpack(StyleService.text)) end)
-    close:SetScript("OnLeave", function(self) self.t:SetTextColor(unpack(StyleService.muted)) end)
+    close:SetPoint("TOPRIGHT", -8, -13)
+    close.label = StyleService:Text(close, 14, { 1, 1, 1, 1 }, { outline = true })
+    close.label:SetPoint("CENTER", 0, 0)
+    close.label:SetJustifyH("CENTER")
+    close.label:SetText("×")
+    close.t = close.label
+    if ns.Skin then ns.Skin.Button(close, "red") end
+    local look = rawget(_G, "BayzUILook")
+    if type(look) == "table" and type(look.ControlIcon) == "function" then
+        pcall(look.ControlIcon, close, "close", 12, close.label, true)
+    end
+    close:HookScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1, 1) end)
+    close:HookScript("OnLeave", function(self) self.label:SetTextColor(1, 0.96, 0.95, 1) end)
+    close:HookScript("OnMouseDown", function(self)
+        if type(look) == "table" and type(look.ControlState) == "function" then pcall(look.ControlState, self, true) end
+    end)
+    close:HookScript("OnMouseUp", function(self)
+        if type(look) == "table" and type(look.ControlState) == "function" then pcall(look.ControlState, self, false) end
+    end)
     close:SetScript("OnClick", function() f:Hide() end)
+
+    local koUI = (L["설정"] == "설정")
+    local mapBtn = smallButton(f, koUI and "지역 지도" or "Zone Map", function()
+        local mID = C_Map and C_Map.GetBestMapForUnit and select(2, pcall(C_Map.GetBestMapForUnit, "player"))
+        if ns.ShowFishOnMap then ns:ShowFishOnMap(nil, mID) end
+    end)
+    mapBtn:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    f.mapBtn = mapBtn
+
+    local journalLinkBtn = smallButton(f, koUI and "도감/세션" or "Journal", function()
+        if ns.OpenWindowTab then ns:OpenWindowTab("session") elseif ns.ToggleWindow then ns:ToggleWindow("session") end
+    end)
+    journalLinkBtn:SetPoint("RIGHT", mapBtn, "LEFT", -4, 0)
+    f.journalLinkBtn = journalLinkBtn
+
+    f.title:SetPoint("RIGHT", journalLinkBtn, "LEFT", -8, 0)
+    f.counts:SetPoint("RIGHT", journalLinkBtn, "LEFT", -8, 0)
 
     f.filter, f.page = "all", 1
     f.filters = {}
@@ -264,7 +314,9 @@ function LogWindow.Build()
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", x, -56)
             x = x + b:GetWidth() + 6
-            b.t:SetTextColor(unpack(b.key == self.filter and StyleService.accent or StyleService.text))
+            local active = b.key == self.filter
+            b.t:SetTextColor(unpack(active and StyleService.accent or StyleService.text))
+            if ns.Skin and ns.Skin.Select then ns.Skin.Select(b, active) end
         end
         local rows, total = LogWindow.Collect(self.filter, self.page)
         local pages = math.max(1, math.ceil(total / PAGE))

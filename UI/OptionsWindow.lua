@@ -34,59 +34,211 @@ function SettingsDialog.resolveKeyList()
     }
 end
 
+local confirmModal, confirmSpecs
+
+local function makeConfirmBtn(parent, width, height, tone, onClick)
+    local b = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    b:SetSize(width, height)
+    if StyleService and StyleService.Panel then
+        StyleService:Panel(b, StyleService.bgSub, StyleService.border)
+    end
+    b.label = StyleService:Text(b, 12, StyleService.text, { outline = true })
+    b.label:SetPoint("CENTER", 0, 0)
+    b.label:SetJustifyH("CENTER")
+    b.t = b.label
+    if ns.Skin and ns.Skin.Button then
+        ns.Skin.Button(b, tone or "steel")
+    end
+    b:HookScript("OnMouseDown", function(self)
+        if self.label then self.label:SetPoint("CENTER", 1, -1) end
+    end)
+    b:HookScript("OnMouseUp", function(self)
+        if self.label then self.label:SetPoint("CENTER", 0, 0) end
+    end)
+    b:HookScript("OnLeave", function(self)
+        if self.label then self.label:SetPoint("CENTER", 0, 0) end
+    end)
+    if onClick then b:SetScript("OnClick", onClick) end
+    return b
+end
+
+local function ensureConfirmModal()
+    if confirmModal then return confirmModal end
+    local f = CreateFrame("Frame", "BayzUI_FishingConfirmDialog", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(384, 178)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    if f.SetToplevel then f:SetToplevel(true) end
+    f:SetFrameLevel(260)
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    if StyleService and StyleService.Panel then StyleService:Panel(f) end
+    if ns.Skin and ns.Skin.Window then ns.Skin.Window(f) end
+    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "BayzUI_FishingConfirmDialog") end
+
+    local topAccent = f:CreateTexture(nil, "ARTWORK", nil, 3)
+    topAccent:SetPoint("TOPLEFT", 1, -1)
+    topAccent:SetPoint("TOPRIGHT", -1, -1)
+    topAccent:SetHeight(2)
+    topAccent:SetColorTexture(ACCENT[1], ACCENT[2], ACCENT[3], 0.95)
+    f.topAccent = topAccent
+
+    local headerBg = f:CreateTexture(nil, "BACKGROUND", nil, -4)
+    headerBg:SetPoint("TOPLEFT", 1, -1)
+    headerBg:SetPoint("TOPRIGHT", -1, -1)
+    headerBg:SetHeight(34)
+    headerBg:SetColorTexture(unpack(StyleService.bgSub))
+
+    local headerLine = f:CreateTexture(nil, "ARTWORK", nil, 2)
+    headerLine:SetPoint("TOPLEFT", headerBg, "BOTTOMLEFT", 0, 0)
+    headerLine:SetPoint("TOPRIGHT", headerBg, "BOTTOMRIGHT", 0, 0)
+    headerLine:SetHeight(2)
+    headerLine:SetColorTexture(unpack(StyleService.accent))
+
+    f.title = StyleService:Text(f, 13, StyleService.text, { outline = true })
+    f.title:SetPoint("LEFT", headerBg, "LEFT", 12, 0)
+    f.title:SetJustifyH("LEFT")
+
+    if ns.Skin and ns.Skin.Header then ns.Skin.Header(f, headerLine, headerBg) end
+
+    local close = CreateFrame("Button", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    close:SetSize(22, 22)
+    close:SetPoint("RIGHT", headerBg, "RIGHT", -6, 0)
+    close.label = StyleService:Text(close, 14, { 1, 1, 1, 1 }, { outline = true })
+    close.label:SetPoint("CENTER", 0, 0)
+    close.label:SetJustifyH("CENTER")
+    close.label:SetText("×")
+    close.t = close.label
+    if ns.Skin and ns.Skin.Button then ns.Skin.Button(close, "red") end
+    local look = rawget(_G, "BayzUILook")
+    if type(look) == "table" and type(look.ControlIcon) == "function" then
+        pcall(look.ControlIcon, close, "close", 12, close.label, true)
+    end
+    close:HookScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1, 1) end)
+    close:HookScript("OnLeave", function(self) self.label:SetTextColor(1, 0.96, 0.95, 1) end)
+    close:SetScript("OnClick", function() f:Hide() end)
+    f.close = close
+    f.title:SetPoint("RIGHT", close, "LEFT", -8, 0)
+
+    f.body = StyleService:Text(f, 12, StyleService.text)
+    f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -48)
+    f.body:SetPoint("TOPRIGHT", f, "TOPRIGHT", -20, -48)
+    f.body:SetJustifyH("CENTER")
+    f.body:SetWordWrap(true)
+
+    f.brand = StyleService:Text(f, 10, StyleService.muted)
+    f.brand:SetPoint("BOTTOM", f, "BOTTOM", 0, 50)
+    f.brand:SetJustifyH("CENTER")
+    f.brand:SetText("BayzUI - Fishing")
+
+    f.confirm = makeConfirmBtn(f, 138, 26, "red", function()
+        local fn = f.onAccept
+        f:Hide()
+        if type(fn) == "function" then fn() end
+    end)
+    f.confirm:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 42, 16)
+
+    f.cancel = makeConfirmBtn(f, 138, 26, "steel", function() f:Hide() end)
+    f.cancel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -42, 16)
+
+    f:SetScript("OnHide", function(self) self.onAccept = nil end)
+    if ns.GamePad and ns.GamePad.RegisterWindow then
+        pcall(ns.GamePad.RegisterWindow, f, { close = function() f:Hide() end })
+    end
+    f:Hide()
+    confirmModal = f
+    return f
+end
+
 function SettingsDialog.definePopups()
-    StaticPopupDialogs["WOWSMARTFISHING_RELOAD"] = {
-        text = L["언어를 바꾸려면 UI를 다시 불러와야 해요. 지금 다시 불러올까요?"] .. "\n\n|cff8c8c8cBayzUI - Fishing|r",
-        button1 = L["다시 불러오기"], button2 = L["나중에"],
-        OnAccept = function() ReloadUI() end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    confirmSpecs = {
+        WOWSMARTFISHING_RELOAD = {
+            title = "BayzUI - Fishing",
+            text = L["언어를 바꾸려면 UI를 다시 불러와야 해요. 지금 다시 불러올까요?"],
+            button1 = L["다시 불러오기"],
+            button2 = L["나중에"],
+            danger = false,
+            OnAccept = function() ReloadUI() end,
+        },
+        BAYZUIFISHING_RESET_ZONE = {
+            title = L["현재 지역 낚시 지점"] .. " " .. L["지우기"],
+            text = L["현재 지역의 낚시 지점 기록을 지울까요?"],
+            button1 = L["지우기"] or YES,
+            button2 = L["취소"] or NO,
+            danger = true,
+            OnAccept = function()
+                local mapID = C_Map and C_Map.GetBestMapForUnit and select(2, pcall(C_Map.GetBestMapForUnit, "player"))
+                if ns.CoerceSafeNumber then mapID = ns.CoerceSafeNumber(mapID) end
+                if mapID then ns.db.spots[mapID] = nil end
+                ns:Print(L["현재 지역 낚시 지점 기록을 지웠어요."])
+                ns:PublishAddonEvent("AM_DATA_CHANGED")
+            end,
+        },
+        BAYZUIFISHING_RESET_ALL = {
+            title = L["모든 낚시 기록"] .. " " .. L["전부 지우기"],
+            text = L["모든 낚시 기록(지점, 기록, 도감, 세션)을 지울까요?\n되돌릴 수 없어요."],
+            button1 = L["전부 지우기"] or YES,
+            button2 = L["취소"] or NO,
+            danger = true,
+            OnAccept = function()
+                local db = ns.db
+                wipe(db.spots)
+                wipe(db.recent)
+                wipe(db.journal)
+                db.totals = { casts = 0, catches = 0, missed = 0 }
+                db.session = nil
+                if ns.FishingLog and ns.FishingLog.Clear then ns.FishingLog.Clear() end
+                ns:Print(L["모든 낚시 기록을 지웠어요."])
+                ns:PublishAddonEvent("AM_DATA_CHANGED")
+            end,
+        },
+        BAYZUIFISHING_RESET_SHARED = {
+            title = L["공유받은 기록"] .. " " .. L["지우기"],
+            text = L["다른 플레이어에게 공유받은 낚시 기록을 모두 지울까요?"],
+            button1 = L["지우기"] or YES,
+            button2 = L["취소"] or NO,
+            danger = true,
+            OnAccept = function() ns:ClearShared() end,
+        },
     }
-
-    StaticPopupDialogs["BAYZUIFISHING_RESET_ZONE"] = {
-        text = L["현재 지역의 낚시 지점 기록을 지울까요?"] .. "\n\n|cff8c8c8cBayzUI - Fishing|r",
-        button1 = YES, button2 = NO,
-        OnAccept = function()
-            local mapID = C_Map.GetBestMapForUnit("player")
-            if mapID then ns.db.spots[mapID] = nil end
-            ns:Print(L["현재 지역 낚시 지점 기록을 지웠어요."])
-            ns:PublishAddonEvent("AM_DATA_CHANGED")
-        end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }
-
-    StaticPopupDialogs["BAYZUIFISHING_RESET_ALL"] = {
-        text = L["모든 낚시 기록(지점, 기록, 도감, 세션)을 지울까요?\n되돌릴 수 없어요."] .. "\n\n|cff8c8c8cBayzUI - Fishing|r",
-        button1 = YES, button2 = NO,
-        OnAccept = function()
-            local db = ns.db
-            wipe(db.spots)
-            wipe(db.recent)
-            wipe(db.journal)
-            db.totals = { casts = 0, catches = 0, missed = 0 }
-            db.session = nil
-            if ns.FishingLog and ns.FishingLog.Clear then ns.FishingLog.Clear() end
-            ns:Print(L["모든 낚시 기록을 지웠어요."])
-            ns:PublishAddonEvent("AM_DATA_CHANGED")
-        end,
-        timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true, preferredIndex = 3,
-    }
-
-    StaticPopupDialogs["BAYZUIFISHING_RESET_SHARED"] = {
-        text = L["다른 플레이어에게 공유받은 낚시 기록을 모두 지울까요?"] .. "\n\n|cff8c8c8cBayzUI - Fishing|r",
-        button1 = YES, button2 = NO,
-        OnAccept = function() ns:ClearShared() end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }
+    return confirmSpecs
 end
 
 function SettingsDialog.ask(popupName)
-    local def = StaticPopupDialogs and StaticPopupDialogs[popupName]
+    if not confirmSpecs then SettingsDialog.definePopups() end
+    local def = confirmSpecs and confirmSpecs[popupName]
+    if not def then return end
     local pad = ns.GamePad
-    if def and pad and pad.Confirm and pad.IsActive and pad.IsActive() then
-        pad.Confirm(def.text, def.OnAccept, nil, def.button1, def.button2)
+    if pad and pad.Confirm and pad.IsActive and pad.IsActive() then
+        pad.Confirm(def.text .. "\n\n|cff8c8c8cBayzUI - Fishing|r", def.OnAccept, nil, def.button1, def.button2)
         return
     end
-    if StaticPopup_Show then StaticPopup_Show(popupName) end
+    local f = ensureConfirmModal()
+    f.onAccept = def.OnAccept
+    f.title:SetText(def.title or "BayzUI - Fishing")
+    f.body:SetText(def.text or "")
+    f.confirm.label:SetText(def.button1 or L["확인"] or YES)
+    f.cancel.label:SetText(def.button2 or L["취소"] or NO)
+    if ns.Skin and ns.Skin.Button then
+        ns.Skin.Button(f.confirm, def.danger and "red" or "blue")
+        ns.Skin.Button(f.cancel, "steel")
+    end
+    if def.danger then
+        f.topAccent:SetColorTexture(0.878, 0.388, 0.361, 0.95)
+        f.confirm.label:SetTextColor(1, 0.96, 0.95, 1)
+    else
+        f.topAccent:SetColorTexture(ACCENT[1], ACCENT[2], ACCENT[3], 0.95)
+        f.confirm.label:SetTextColor(unpack(StyleService.text))
+    end
+    local bodyH = (f.body.GetStringHeight and f.body:GetStringHeight()) or 36
+    f:SetHeight(math.max(166, math.ceil(bodyH) + 124))
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:Show()
+    if f.Raise then f:Raise() end
 end
 
 local CHECK_TOOLTIPS = {
@@ -115,6 +267,39 @@ local CHECK_TOOLTIPS = {
     receiveShared      = "다른 사용자가 보낸 낚시 위치를 받아서 저장합니다.",
     showShared         = "공유받은 낚시 지점을 금색 테두리 핀으로 표시합니다.",
 }
+
+local function fishingLiveSummary()
+    local wornID = GetInventoryItemID and GetInventoryItemID("player", 16)
+    local rodText
+    if ns.HasPole and ns:HasPole() and wornID then
+        rodText = tr("낚싯대: ", "Rod: ") .. (ns.ItemName and ns:ItemName(wornID) or tostring(wornID))
+    else
+        rodText = tr("낚싯대: 미착용", "Rod: none")
+    end
+    local skillText = tr("숙련 -", "Skill -")
+    if ns.FishingSkill then
+        local rank, _, mod = ns:FishingSkill()
+        if rank then
+            local total = rank + (mod or 0)
+            local mapID = C_Map and C_Map.GetBestMapForUnit and select(2, pcall(C_Map.GetBestMapForUnit, "player"))
+            local _, need = ns.ExpectedHere and ns:ExpectedHere(mapID)
+            if need then
+                skillText = string.format(tr("숙련 %d/%d", "Skill %d/%d"), total, need)
+            else
+                skillText = string.format(tr("숙련 %d", "Skill %d"), total)
+            end
+        end
+    end
+    local kinds = 0
+    if ns.db and type(ns.db.journal) == "table" then
+        for _ in pairs(ns.db.journal) do kinds = kinds + 1 end
+    end
+    local catches = (ns.db and ns.db.totals and ns.db.totals.catches) or 0
+    local recText = string.format(tr("도감 %d종 · %d마리", "%d species · %d caught"), kinds, catches)
+    local syncOn = ns.settings and (ns.settings.shareCatches or ns.settings.receiveShared)
+    local syncText = syncOn and tr("공유: 활성", "Sync: On") or tr("공유: 끔", "Sync: Off")
+    return rodText .. "  ·  " .. skillText .. "\n" .. recText .. "  ·  " .. syncText
+end
 
 local function ensureWindow()
     if settingsWin then return settingsWin end
@@ -218,6 +403,8 @@ local function ensureWindow()
                         column = 2,
                         text = function() return L["장비"] or "Equipment" end,
                         rows = {
+                            { kind = "note", key = "liveSummary", lines = 2,
+                                text = fishingLiveSummary },
                             toggleRow("combatSwap", "전투가 시작되면 무기로 교체"),
                             toggleRow("reequipPole", "전투가 끝나면 낚싯대 다시 들기"),
                             toggleRow("swapMessages", "장비를 바꿀 때 채팅 알림"),
@@ -250,10 +437,18 @@ local function ensureWindow()
                             { kind = "action", key = "openJournal", tone = "green",
                                 text = function() return L["낚시 기록 창"] .. " (/bzfish)" end,
                                 run = function() ns:ToggleWindow("session") end },
+                            { kind = "action", key = "minigames", tone = "gold",
+                                text = { "미니게임 (/bzgames)", "Mini Games (/bzgames)" },
+                                hidden = function() return type(rawget(_G, "BayzUI_MiniGames")) ~= "table" end,
+                                run = function()
+                                    local mg = rawget(_G, "BayzUI_MiniGames")
+                                    if type(mg) == "table" and type(mg.Toggle) == "function" then pcall(mg.Toggle) end
+                                end },
                             { kind = "action", key = "resetPos", tone = "steel",
                                 text = function() return L["세계지도 버튼 위치"] .. " · " .. L["아이콘"] .. " " .. L["처음 위치로"] end,
                                 run = function(w)
                                     ns.settings.configPoint = nil
+                                    if ns.ResetHUDPosition then ns:ResetHUDPosition() elseif ns.db then ns.db.hudPos = nil end
                                     ns:ResetMapButton()
                                     if w then w:ResetPlace() end
                                 end },
@@ -271,6 +466,14 @@ local function ensureWindow()
                         text = function() return L["화면"] or "Display" end,
                         rows = {
                             toggleRow("showHUD", "낚싯대를 들면 세션 창 표시"),
+                            { kind = "toggle", key = "showGoldHUD",
+                                text = { "세션 창에 시간당 골드(G/hr) 및 어종 시계 표시", "Show G/hr & Fish Clock on HUD" },
+                                tip = { "세션 창에 실시간 예상 골드 수익(G/hr), 누적 가치, 밤비늘·태양비늘 활성 알림을 표시합니다.", "Displays live session gold value, estimated G/hr, and active ecological fish windows on the fishing HUD." },
+                                get = function() return ns.settings.showGoldHUD ~= false end,
+                                set = function(v)
+                                    ns.settings.showGoldHUD = v and true or false
+                                    ns:PublishAddonEvent("AM_SETTINGS_CHANGED", "showGoldHUD")
+                                end },
                             { kind = "number", key = "hudScale",
                                 text = function() return L["세션 창 크기"] or "HUD scale" end,
                                 min = 70, max = 150, step = 5, bigStep = 10,
@@ -279,6 +482,16 @@ local function ensureWindow()
                                 set = function(v)
                                     ns.settings.hudScale = v / 100
                                     ns:PublishAddonEvent("AM_SETTINGS_CHANGED", "hudScale")
+                                end },
+                            { kind = "number", key = "hudAlpha",
+                                text = { "세션 창 배경 불투명도", "HUD background opacity" },
+                                tip = { "세션 창 배경의 불투명도만 조절합니다. 글자와 아이콘은 항상 선명하게 유지됩니다.", "Adjusts only the HUD backdrop opacity while keeping text and icons fully readable." },
+                                min = 30, max = 100, step = 5, bigStep = 10,
+                                get = function() return floor((((ns.settings.hudAlpha ~= nil and ns.settings.hudAlpha) or 0.96) * 100) + 0.5) end,
+                                format = function(v) return tostring(v) .. "%" end,
+                                set = function(v)
+                                    ns.settings.hudAlpha = v / 100
+                                    ns:PublishAddonEvent("AM_SETTINGS_CHANGED", "hudAlpha")
                                 end },
                             toggleRow("minimapButton", "미니맵 버튼 표시"),
                             toggleRow("itemTooltip", "아이템 툴팁에 잡히는 곳 표시"),
@@ -310,10 +523,10 @@ local function ensureWindow()
                             { kind = "action", key = "sendAll",
                                 text = function() return L["내 낚시 기록 전체"] .. " " .. L["보내기"] end,
                                 run = function() ns:SendAllRecords() end },
-                            { kind = "action", key = "clearZone",
+                            { kind = "action", key = "clearZone", tone = "red",
                                 text = function() return L["현재 지역 낚시 지점"] .. " " .. L["지우기"] end,
                                 run = function() SettingsDialog.ask("BAYZUIFISHING_RESET_ZONE") end },
-                            { kind = "action", key = "clearShared",
+                            { kind = "action", key = "clearShared", tone = "red",
                                 text = function() return L["공유받은 기록"] .. " " .. L["지우기"] end,
                                 run = function() SettingsDialog.ask("BAYZUIFISHING_RESET_SHARED") end },
                             { kind = "action", key = "clearAll", tone = "red",

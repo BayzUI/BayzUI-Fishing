@@ -238,21 +238,26 @@ function StyleService:Stat(parent, label)
     return windowFrame
 end
 
-function StyleService:Button(parent, text, onClick)
+function StyleService:Button(parent, text, onClick, tone)
     local buttonWidget = CreateFrame("Button", nil, parent, "BackdropTemplate")
     StyleService:Panel(buttonWidget, { 1, 1, 1, 0.03 }, StyleService.border)
-    if ns.Skin then ns.Skin.Button(buttonWidget) end
     buttonWidget:SetHeight(26)
-    buttonWidget.t = StyleService:Text(buttonWidget, 12)
-    buttonWidget.t:SetPoint("CENTER")
-    buttonWidget.t:SetJustifyH("CENTER")
+    buttonWidget.label = StyleService:Text(buttonWidget, 12)
+    buttonWidget.label:SetPoint("CENTER")
+    buttonWidget.label:SetJustifyH("CENTER")
+    buttonWidget.t = buttonWidget.label
+    if ns.Skin then ns.Skin.Button(buttonWidget, tone) end
     function buttonWidget:SetLabel(s)
         self.t:SetText(s)
-        self:SetWidth(self.t:GetStringWidth() + 24)
+        self:SetWidth(math.max(26, math.ceil((self.t:GetStringWidth() or 0) + 24)))
     end
     buttonWidget:SetLabel(text)
-    buttonWidget:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(unpack(StyleService.accent)) end)
-    buttonWidget:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(unpack(StyleService.border)) end)
+    buttonWidget:HookScript("OnEnter", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.accent)) end
+    end)
+    buttonWidget:HookScript("OnLeave", function(self)
+        if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.border)) end
+    end)
     buttonWidget:SetScript("OnClick", onClick)
     return buttonWidget
 end

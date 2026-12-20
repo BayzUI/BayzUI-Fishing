@@ -59,39 +59,6 @@ function MinimapLauncherButton.refreshPosition()
     button:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
 end
 
-function MinimapLauncherButton.onDragUpdate(self)
-    local btn = self or button
-    if not btn or not Minimap or not ns.settings then return end
-    local uScale = (UIParent and UIParent:GetEffectiveScale()) or (btn:GetEffectiveScale()) or 1
-    local mScale = Minimap:GetEffectiveScale() or uScale
-    local rawX, rawY = GetCursorPosition()
-    local curX, curY = rawX / uScale + grabDX, rawY / uScale + grabDY
-
-    local mxVal, myVal = Minimap:GetCenter()
-    if mxVal and myVal then
-        local curMX = (curX * uScale) / mScale
-        local curMY = (curY * uScale) / mScale
-        local dx, dy = curMX - mxVal, curMY - myVal
-        local dist = math.sqrt(dx * dx + dy * dy)
-        local ringRadius = GetMinimapRadius()
-        if dist <= ringRadius + 24 then
-            ns.settings.minimapFreeX = nil
-            ns.settings.minimapFreeY = nil
-            ns.settings.minimapAngle = math.deg(math.atan2(dy, dx)) % 360
-            MinimapLauncherButton.refreshPosition()
-            return
-        end
-    end
-
-    local uiW = (UIParent and UIParent:GetWidth()) or 1920
-    local uiH = (UIParent and UIParent:GetHeight()) or 1080
-    if curX < 18 then curX = 18 elseif curX > uiW - 18 then curX = uiW - 18 end
-    if curY < 18 then curY = 18 elseif curY > uiH - 18 then curY = uiH - 18 end
-    ns.settings.minimapFreeX = curX
-    ns.settings.minimapFreeY = curY
-    MinimapLauncherButton.refreshPosition()
-end
-
 function MinimapLauncherButton.buildButton()
     local buttonWidget = CreateFrame("Button", "BayzUI_FishingMinimapButton", UIParent)
     buttonWidget:SetSize(36, 36)
@@ -153,6 +120,15 @@ function MinimapLauncherButton.buildButton()
         if gp and gp.EndLauncherDrag then
             gp.EndLauncherDrag(self)
         end
+    end)
+    buttonWidget:HookScript("OnHide", function(self)
+        if self.dragging or self.moving then
+            local gp = _G.BayzUI_GamePad or ns.GamePad
+            if gp and gp.EndLauncherDrag then
+                gp.EndLauncherDrag(self)
+            end
+        end
+        if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
     end)
     buttonWidget:SetScript("OnEnter", function(self)
         if self.dragging then return end

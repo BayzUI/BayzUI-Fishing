@@ -21,7 +21,9 @@ local DEFAULTS = {
     reequipPole = true,
     swapMessages = true,
     showHUD = true,
+    showGoldHUD = true,
     hudScale = 1.0,
+    hudAlpha = 0.96,
     pinScale = 1.0,
     sessionIdle = 15,
     newFishAlert = true,
@@ -229,7 +231,8 @@ SlashCmdList.BAYZUIFISHING = function(msg)
         ns:ResetSession()
         ns:Print(L["새 낚시 세션을 시작했어요."])
     elseif cmd == "reset" or cmd == "초기화" then
-        local mapID = C_Map.GetBestMapForUnit("player")
+        local mapID = C_Map and C_Map.GetBestMapForUnit and select(2, pcall(C_Map.GetBestMapForUnit, "player"))
+        if ns.CoerceSafeNumber then mapID = ns.CoerceSafeNumber(mapID) end
         if arg == "all" or arg == "전체" then
             wipe(ns.db.spots)
             ns:Print(L["모든 낚시 기록을 지웠습니다."])
@@ -264,3 +267,61 @@ CoreBootstrap.SubscribeAddonEvent = ns.SubscribeAddonEvent
 CoreBootstrap.IsReadableValue = ns.IsReadableValue
 CoreBootstrap.UnwrapSafeValue = ns.UnwrapSafeValue
 CoreBootstrap.CoerceSafeString = ns.CoerceSafeString
+
+-- Fishing Bite <-> MiniGames Pause Hook (nil-safe across standalone / older MiniGames)
+local fishingChannelForMiniGames = false
+local lastMiniGamesPauseAt = 0
+
+local function isMiniGamesWindowOpen(mg)
+    if type(mg.IsOpen) == "function" then
+        local ok, open = pcall(mg.IsOpen)
+        if ok then return open and true or false end
+    end
+    local winName = type(mg.windowName) == "string" and mg.windowName or "BayzUIMiniGamesWindow"
+    local win = mg.window or rawget(_G, winName)
+    if type(win) == "table" and type(win.IsShown) == "function" then
+        local ok, shown = pcall(win.IsShown, win)
+        if ok then return shown and true or false end
+    end
+    if type(mg.IsPlaying) == "function" then
+        local ok, playing = pcall(mg.IsPlaying)
+        if ok then return playing and true or false end
+    end
+    return false
+end
+
+function ns:NotifyMiniGamesFishingBite(reason)
+    local mg = rawget(_G, "BayzUI_MiniGames")
+    if type(mg) ~= "table" or type(mg.PauseForEvent) ~= "function" then return false end
+    if not isMiniGamesWindowOpen(mg) then return false end
+    local nowT = (type(GetTime) == "function" and ns.CoerceSafeNumber(ns.UnwrapSafeValue(GetTime))) or 0
+    if nowT > 0 and (nowT - lastMiniGamesPauseAt) < 0.35 then return false end
+    lastMiniGamesPauseAt = nowT
+    local ok = pcall(mg.PauseForEvent, reason or "fishing_bite")
+    return ok and true or false
+end
+
+ns:SubscribeAddonEvent("UNIT_SPELLCAST_CHANNEL_START", function(unit, _, spellID)
+    if ns.CoerceSafeString(unit) ~= "player" then return end
+    if ns.IsFishingSpell and ns.IsFishingSpell(spellID) then
+        fishingChannelForMiniGames = true
+    end
+end)
+
+ns:SubscribeAddonEvent("UNIT_SPELLCAST_CHANNEL_STOP", function(unit, _, spellID)
+    if ns.CoerceSafeString(unit) ~= "player" then return end
+    local wasFishing = fishingChannelForMiniGames or (ns.IsFishingSpell and ns.IsFishingSpell(spellID))
+    fishingChannelForMiniGames = false
+    if wasFishing then
+        ns:NotifyMiniGamesFishingBite("fishing_bite")
+    end
+end)
+
+ns:SubscribeAddonEvent("LOOT_READY", function()
+    local isFish = ns.UnwrapSafeValue(IsFishingLoot)
+    if ns.IsReadableValue(isFish) and isFish == true then
+        ns:NotifyMiniGamesFishingBite("fishing_bite")
+    end
+end)
+
+CoreBootstrap.NotifyMiniGamesFishingBite = ns.NotifyMiniGamesFishingBite

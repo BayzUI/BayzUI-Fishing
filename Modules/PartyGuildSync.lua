@@ -163,11 +163,121 @@ function PartyGuildSpotSync.onMessage(prefix, msg, channel, sender)
     end
 end
 
+local POOL_EXCLUSIVE_ITEMS = {
+    [19807] = true, -- Speckled Tastyfish
+    [21071] = true, -- Raw Sagefish
+    [21113] = true, -- Watertight Trunk
+    [20708] = true, -- Tightly Sealed Trunk
+    [21150] = true, -- Iron Bound Trunk
+    [21151] = true, -- Rumsey Rum Black Label / Mithril Head Trout trunk loot
+    [21228] = true, -- Mithril Bound Trunk
+    [7070]  = true, -- Elemental Water (Pure Water pool)
+}
+
+local POOL_TOOLTIP_KEYWORDS = {
+    "school", "swarm", "wreckage", "debris", "pure water", "oil spill", "patch",
+    "떼", "잔해", "표류물", "순수한 물", "기름", "물고기",
+}
+
+local lastPoolHoverAt = 0
+local lastLiveReportAt = {}
+
+local function textLooksLikePool(txt)
+    if type(txt) ~= "string" or txt == "" then return false end
+    local low = txt:lower()
+    for i = 1, #POOL_TOOLTIP_KEYWORDS do
+        if low:find(POOL_TOOLTIP_KEYWORDS[i], 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function checkTooltipForPool()
+    local tip = rawget(_G, "GameTooltip")
+    if type(tip) ~= "table" or (tip.IsShown and not tip:IsShown()) then return false end
+    local line1 = rawget(_G, "GameTooltipTextLeft1")
+    if line1 and type(line1.GetText) == "function" then
+        local ok, raw = pcall(line1.GetText, line1)
+        if ok then
+            local safe = ns.CoerceSafeString and ns.CoerceSafeString(raw) or (not (issecretvalue and issecretvalue(raw)) and type(raw) == "string" and raw or nil)
+            if textLooksLikePool(safe) then
+                lastPoolHoverAt = GetTime and GetTime() or 0
+                return true
+            end
+        end
+    end
+    return false
+end
+
+if type(rawget(_G, "GameTooltip")) == "table" and GameTooltip.HookScript then
+    pcall(GameTooltip.HookScript, GameTooltip, "OnShow", checkTooltipForPool)
+end
+
+function PartyGuildSpotSync.DetectPoolCatch(mapID, x, y, items, tooltipHint)
+    if type(mapID) ~= "number" or mapID <= 0 or type(items) ~= "table" then return nil end
+    local now = GetTime and GetTime() or 0
+    local hoveredPool = (tooltipHint and textLooksLikePool(tooltipHint))
+        or (lastPoolHoverAt > 0 and (now - lastPoolHoverAt) <= 25)
+    local firstItem = nil
+
+    -- 1. Pool-exclusive loot item check
+    for itemID in pairs(items) do
+        if type(itemID) == "number" and itemID > 0 then
+            if not firstItem then firstItem = itemID end
+            if POOL_EXCLUSIVE_ITEMS[itemID] then
+                return itemID
+            end
+        end
+    end
+
+    -- 2. Bobber / tooltip pool hover + any caught fish
+    if hoveredPool and firstItem then
+        return firstItem
+    end
+
+    -- 3. Known pool coordinates in ns.Data.pools[mapID] + matching pool fish
+    local data = ns.Data
+    local mapPools = data and type(data.pools) == "table" and data.pools[mapID]
+    local poolTypes = data and type(data.poolTypes) == "table" and data.poolTypes
+    if type(mapPools) == "table" and type(poolTypes) == "table" and type(x) == "number" and type(y) == "number" then
+        local px100, py100 = x * 100, y * 100
+        local maxDistSq = 3.5 * 3.5
+        for i = 1, #mapPools - 2, 3 do
+            local ptId, sx, sy = mapPools[i], mapPools[i + 1], mapPools[i + 2]
+            if sx and sy then
+                local dx, dy = sx - px100, sy - py100
+                if dx * dx + dy * dy <= maxDistSq then
+                    local pt = poolTypes[ptId]
+                    if pt and pt.fish and items[pt.fish] then
+                        return pt.fish
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function reportLivePoolIfDetected(mapID, x, y, items)
+    local share = rawget(_G, "BayzUI_Share") or ns.Share
+    if not (type(share) == "table" and type(share.ReportLiveNode) == "function") then return false end
+    local poolItemID = PartyGuildSpotSync.DetectPoolCatch(mapID, x, y, items)
+    if not poolItemID then return false end
+    local now = GetTime and GetTime() or 0
+    local throttleKey = string.format("%d:%d:%d:%d", mapID, math.floor(x * 100 + 0.5), math.floor(y * 100 + 0.5), poolItemID)
+    if (lastLiveReportAt[throttleKey] or -100) > now - 20 then return false end
+    lastLiveReportAt[throttleKey] = now
+    local ok = pcall(share.ReportLiveNode, "f", poolItemID, mapID, x, y)
+    return ok and true or false
+end
+
 ns:SubscribeAddonEvent("AM_CATCH", function(mapID, x, y, items)
     if not ns.settings.shareCatches or mapID == 0 then return end
     for itemID, priorityQueue in pairs(items) do
         PartyGuildSpotSync.enqueueOutgoingSyncRecord(string.format("C|%d|%d|%d|%d|%d", mapID, math.floor(x * 1000 + 0.5), math.floor(y * 1000 + 0.5), itemID, math.min(priorityQueue, 50)))
     end
+    reportLivePoolIfDetected(mapID, x, y, items)
 end)
 
 local refreshQueued = false
@@ -183,15 +293,21 @@ end
 if ns.Share and ns.Share.RegisterKind then
     ns.Share.RegisterKind("F", {
         own = function()
-            local out = {}
+            local out, seen = {}, {}
             if not (ns.db and ns.settings and ns.settings.shareCatches) then return out end
             for mapID, spots in pairs(ns.db.spots or {}) do
                 if type(mapID) == "number" and mapID ~= 0 and type(spots) == "table" then
                     for _, spot in ipairs(spots) do
+                        local qx = math.floor((tonumber(spot.x) or 0) * 1000 + 0.5)
+                        local qy = math.floor((tonumber(spot.y) or 0) * 1000 + 0.5)
                         for itemID, count in pairs(spot.fish or {}) do
                             if type(itemID) == "number" and type(count) == "number" and count > 0 then
-                                out[#out + 1] = string.format("%d,%d,%d,%d,%d", mapID, math.floor(spot.x * 1000 + 0.5),
-                                    math.floor(spot.y * 1000 + 0.5), itemID, math.min(count, 100000))
+                                -- Fixed count=1 prevents mutating body & churning sync.seq on every catch
+                                local body = string.format("%d,%d,%d,%d,1", mapID, qx, qy, itemID)
+                                if not seen[body] then
+                                    seen[body] = true
+                                    out[#out + 1] = body
+                                end
                             end
                         end
                     end
@@ -200,8 +316,13 @@ if ns.Share and ns.Share.RegisterKind then
             return out
         end,
         receive = function(body)
+            if type(body) ~= "string" or (issecretvalue and issecretvalue(body)) then return false end
             if not (ns.db and ns.settings and ns.settings.receiveShared) then return false end
             local m, x, y, item, count = body:match("^(%d+),(%d+),(%d+),(%d+),(%d+)$")
+            if not m then
+                m, x, y, item = body:match("^(%d+),(%d+),(%d+),(%d+)$")
+                count = "1"
+            end
             m, x, y = PartyGuildSpotSync.parseFiniteNumber(m, 1, 100000), PartyGuildSpotSync.parseFiniteNumber(x, 0, 1000),
                 PartyGuildSpotSync.parseFiniteNumber(y, 0, 1000)
             item, count = PartyGuildSpotSync.parseFiniteNumber(item, 1, 1000000), PartyGuildSpotSync.parseFiniteNumber(count, 1, 100000)

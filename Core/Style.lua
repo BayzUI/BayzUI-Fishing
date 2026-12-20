@@ -24,18 +24,87 @@ StyleService.WHITE   = "Interface\\Buttons\\WHITE8x8"
 StyleService.ICON       = "Interface\\AddOns\\BayzUI-Fishing\\Media\\icon"
 StyleService.ICON_INNER = "Interface\\AddOns\\BayzUI-Fishing\\Media\\icon_inner"
 
+local pendingLookTexts = setmetatable({}, { __mode = "k" })
+local lookWorldEntered = false
+
+local function applyFallbackFont(fs, size, kind)
+    local baseObj = _G.GameFontHighlightSmall or _G.GameFontNormal
+    local fontPath = (baseObj and baseObj.GetFont and select(1, baseObj:GetFont())) or _G.STANDARD_TEXT_FONT or StyleService.font
+    local flags = (kind == "heavy" and "THICKOUTLINE") or ((kind == "outline" or kind == "number") and "OUTLINE") or ""
+    if fontPath and fs.SetFont then
+        pcall(fs.SetFont, fs, fontPath, size or 12, flags)
+    end
+end
+
+function StyleService:ApplyFont(fs, size, opts)
+    if not fs then return fs end
+    local kind = (type(opts) == "table" and (opts.kind or (opts.outline and "outline"))) or "none"
+    local h = tonumber(size) or 12
+    local look = rawget(_G, "BayzUILook")
+    if type(look) == "table" and type(look.Text) == "function" then
+        if fs.SetTextScale then pcall(fs.SetTextScale, fs, 1) end
+        pcall(look.Text, fs, kind, { height = h })
+        pendingLookTexts[fs] = nil
+    elseif lookWorldEntered then
+        if fs.SetTextScale then pcall(fs.SetTextScale, fs, 1) end
+        applyFallbackFont(fs, h, kind)
+        pendingLookTexts[fs] = nil
+    else
+        pendingLookTexts[fs] = { h, kind }
+        if fs.SetTextScale and fs.GetFont then
+            local _, baseH = fs:GetFont()
+            if type(baseH) == "number" and baseH > 0 then
+                pcall(fs.SetTextScale, fs, math.max(0.5, math.min(2.5, h / baseH)))
+            end
+        end
+    end
+    return fs
+end
+
+if ns.SubscribeAddonEvent then
+    ns:SubscribeAddonEvent("PLAYER_ENTERING_WORLD", function()
+        if lookWorldEntered then return end
+        lookWorldEntered = true
+        local look = rawget(_G, "BayzUILook")
+        local hasLook = type(look) == "table" and type(look.Text) == "function"
+        for fs, spec in pairs(pendingLookTexts) do
+            if fs.SetTextScale then pcall(fs.SetTextScale, fs, 1) end
+            if hasLook then
+                pcall(look.Text, fs, spec[2], { height = spec[1] })
+            else
+                applyFallbackFont(fs, spec[1], spec[2])
+            end
+            pendingLookTexts[fs] = nil
+        end
+    end)
+end
+
 function StyleService:Panel(frame, bg, border)
     frame:SetBackdrop({ bgFile = StyleService.WHITE, edgeFile = StyleService.WHITE, edgeSize = 1 })
     frame:SetBackdropColor(unpack(bg or StyleService.bg))
     frame:SetBackdropBorderColor(unpack(border or StyleService.border))
 end
 
-function StyleService:Text(parent, size, color, layer)
-    local labelRegion = parent:CreateFontString(nil, layer or "OVERLAY")
-    labelRegion:SetFont(StyleService.font, size or 12, "")
-    labelRegion:SetTextColor(unpack(color or StyleService.text))
+function StyleService:Text(parent, a, b, c, d)
+    local initialText, size, color, layer, opts
+    if type(a) == "string" then
+        initialText, size, color, opts = a, b, c, d
+        if type(opts) == "string" then layer, opts = opts, nil end
+    else
+        size, color, layer, opts = a, b, c, d
+        if type(layer) == "table" then opts, layer = layer, layer.layer end
+    end
+    local h = tonumber(size) or 12
+    local template = (type(opts) == "table" and opts.template) or (h >= 14 and "GameFontNormal" or "GameFontHighlightSmall")
+    local labelRegion = parent:CreateFontString(nil, layer or (type(opts) == "table" and opts.layer) or "OVERLAY", template)
+    StyleService:ApplyFont(labelRegion, h, opts)
+    local kind = type(opts) == "table" and (opts.kind or (opts.outline and "outline")) or nil
+    if color or kind ~= "number" then
+        labelRegion:SetTextColor(unpack(color or StyleService.text))
+    end
     labelRegion:SetJustifyH("LEFT")
     labelRegion:SetWordWrap(false)
+    if initialText ~= nil then labelRegion:SetText(initialText) end
     return labelRegion
 end
 

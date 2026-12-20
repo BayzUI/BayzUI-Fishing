@@ -86,8 +86,15 @@ function BayzUI_FishingPinMixin:OnLoad()
     StyleService:Round(self, self.Ring)
     StyleService:Round(self, self.Icon)
 
-    self.Label = self:CreateFontString(nil, "OVERLAY")
-    self.Label:SetFont(StyleService.font, 11, "OUTLINE")
+    self.Label = self:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local look = rawget(_G, "BayzUILook")
+    if type(look) == "table" and type(look.Text) == "function" then
+        pcall(look.Text, self.Label, "outline", { height = 11 })
+    elseif StyleService and StyleService.ApplyFont then
+        StyleService:ApplyFont(self.Label, 11, { outline = true })
+    else
+        self.Label:SetFont(_G.STANDARD_TEXT_FONT or StyleService.font, 11, "OUTLINE")
+    end
     self.Label:SetPoint("TOP", self, "BOTTOM", 0, -1)
 
     local pin = self

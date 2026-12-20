@@ -22,7 +22,7 @@ ns:SubscribeAddonEvent("AM_DB_READY", function()
 end)
 
 function CatchSessionLogger.newSession()
-    local stateFlag = { start = time(), last = time(), casts = 0, catches = 0, missed = 0, fish = {} }
+    local stateFlag = { start = time(), last = time(), casts = 0, catches = 0, missed = 0, copper = 0, fish = {} }
     ns.db.session = stateFlag
     return stateFlag
 end
@@ -86,9 +86,16 @@ function ns:AddCatch(mapID, x, y, items)
     savedDB.totals.catches = savedDB.totals.catches + 1
 
     local currentTime = time()
+    local catchCopper = 0
     for itemID, qty in pairs(items) do
         spot.fish[itemID] = (spot.fish[itemID] or 0) + qty
         session.fish[itemID] = (session.fish[itemID] or 0) + qty
+        if ns.GetFishUnitPrice then
+            local unitCopper = ns:GetFishUnitPrice(itemID)
+            if type(unitCopper) == "number" and unitCopper > 0 then
+                catchCopper = catchCopper + unitCopper * (tonumber(qty) or 1)
+            end
+        end
 
         local subIndex = savedDB.journal[itemID]
         if not subIndex then
@@ -107,6 +114,9 @@ function ns:AddCatch(mapID, x, y, items)
         end
     end
     while #savedDB.recent > RECENT_MAX do table.remove(savedDB.recent) end
+    if catchCopper > 0 then
+        session.copper = (session.copper or 0) + catchCopper
+    end
 
     ns:PublishAddonEvent("AM_CATCH", mapID, x, y, items)
     ns:PublishAddonEvent("AM_DATA_CHANGED")
@@ -147,7 +157,8 @@ ns:SubscribeAddonEvent("LOOT_READY", function()
     for slot = 1, (ns.CoerceSafeNumber(ns.UnwrapSafeValue(GetNumLootItems)) or 0) do
         local link = ns.CoerceSafeString(ns.UnwrapSafeValue(GetLootSlotLink, slot))
         if link then
-            local itemID = ns.CoerceSafeNumber(ns.UnwrapSafeValue(C_Item.GetItemInfoInstant, link))
+            local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+            local itemID = ns.CoerceSafeNumber(ns.UnwrapSafeValue(instant, link))
             local _, _, quantity = ns.UnwrapSafeValue(GetLootSlotInfo, slot)
             quantity = ns.CoerceSafeNumber(quantity)
             if itemID then
@@ -161,8 +172,8 @@ ns:SubscribeAddonEvent("LOOT_READY", function()
     pendingCast = nil
     lastLootTime = currentTime
 
-    local mapID = ns.CoerceSafeNumber(ns.UnwrapSafeValue(C_Map.GetBestMapForUnit, "player"))
-    local coordPos = mapID and ns.UnwrapSafeValue(C_Map.GetPlayerMapPosition, mapID, "player")
+    local mapID = C_Map and C_Map.GetBestMapForUnit and ns.CoerceSafeNumber(ns.UnwrapSafeValue(C_Map.GetBestMapForUnit, "player"))
+    local coordPos = mapID and C_Map and C_Map.GetPlayerMapPosition and ns.UnwrapSafeValue(C_Map.GetPlayerMapPosition, mapID, "player")
     local x, y
     if coordPos then
         local pxVal, pyVal = ns.UnwrapSafeValue(coordPos.GetXY, coordPos)
@@ -214,7 +225,7 @@ function ns:FormatDuration(sec)
 end
 
 function ns:MapName(mapID)
-    local apiInfo = mapID and mapID ~= 0 and C_Map.GetMapInfo(mapID)
+    local apiInfo = mapID and mapID ~= 0 and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(mapID)
     return apiInfo and apiInfo.name or L["알 수 없는 곳"]
 end
 
@@ -223,11 +234,11 @@ function CatchSessionLogger.hasAncestor(childID, ancestorID)
     local lookupKey = childID .. ":" .. ancestorID
     if ancestorCache[lookupKey] ~= nil then return ancestorCache[lookupKey] end
     local result = false
-    local apiInfo = C_Map.GetMapInfo(childID)
+    local apiInfo = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(childID)
     local guard = 0
     while apiInfo and apiInfo.parentMapID and apiInfo.parentMapID ~= 0 and guard < 10 do
         if apiInfo.parentMapID == ancestorID then result = true break end
-        apiInfo = C_Map.GetMapInfo(apiInfo.parentMapID)
+        apiInfo = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(apiInfo.parentMapID)
         guard = guard + 1
     end
     ancestorCache[lookupKey] = result
@@ -241,7 +252,10 @@ function ns:GetChildZoneBoundaryRect(zoneID, mapID)
     local lookupKey = zoneID .. ":" .. mapID
     local rowEntry = rectCache[lookupKey]
     if rowEntry == nil then
-        local minX, maxX, minY, maxY = C_Map.GetMapRectOnMap(zoneID, mapID)
+        local minX, maxX, minY, maxY
+        if C_Map and C_Map.GetMapRectOnMap then
+            minX, maxX, minY, maxY = C_Map.GetMapRectOnMap(zoneID, mapID)
+        end
         if minX and maxX and maxX > minX then
             rowEntry = { minX, maxX, minY, maxY }
         else

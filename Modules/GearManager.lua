@@ -89,7 +89,10 @@ ns:SubscribeAddonEvent("AM_DB_READY", function()
 end)
 
 function FishingGearManager.isItemInPlayerBags(itemID)
-    return itemID and (C_Item.GetItemCount(itemID) > 0)
+    if not itemID then return false end
+    local countFn = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if not countFn then return false end
+    return (countFn(itemID) or 0) > 0
 end
 
 function FishingGearManager.poleInMainHand()
@@ -197,15 +200,20 @@ end
 
 function FishingGearManager.hasPoleItem(itemID)
     if not itemID then return false end
-    local _, _, _, _, _, classID, subClassID = C_Item.GetItemInfoInstant(itemID)
+    local instantFn = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if not instantFn then return false end
+    local _, _, _, _, _, classID, subClassID = instantFn(itemID)
     return (classID == 2 and subClassID == 20) or (classID == 19 and subClassID == 10)
 end
 
 function FishingGearManager.resolveBestPoleInBags()
+    local getNumSlots = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+    local getItemID = (C_Container and C_Container.GetContainerItemID) or GetContainerItemID
+    if not (getNumSlots and getItemID) then return nil, nil end
     local bestID, bestBonus
     for bag = 0, 4 do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local entityID = C_Container.GetContainerItemID(bag, slot)
+        for slot = 1, (getNumSlots(bag) or 0) do
+            local entityID = getItemID(bag, slot)
             if FishingGearManager.hasPoleItem(entityID) then
                 local buttonWidget = FishingGearManager.resolvePoleBonus(entityID)
                 if not bestBonus or buttonWidget > bestBonus then bestID, bestBonus = entityID, buttonWidget end
@@ -361,6 +369,9 @@ function ns:StopFishing()
     if stateFlag and stateFlag.catches > 0 then
         local dur = math.max(0, stateFlag.last - stateFlag.start)
         ns:Print(L["낚시를 마쳤어요. 이번 세션: %d마리 · %s"]:format(stateFlag.catches, ns:FormatDuration(dur)))
+    end
+    if ns.SoundBoost and ns.SoundBoost.RestoreBgSound then
+        ns.SoundBoost.RestoreBgSound()
     end
     ns:EndSession()
     if FishingGearManager.poleInMainHand() then ns:EquipWeapons() end
