@@ -292,7 +292,8 @@ end
 
 if ns.Share and ns.Share.RegisterKind then
     ns.Share.RegisterKind("F", {
-        own = function()
+        budgetOwn = true,
+        own = function(pause)
             local out, seen = {}, {}
             if not (ns.db and ns.settings and ns.settings.shareCatches) then return out end
             for mapID, spots in pairs(ns.db.spots or {}) do
@@ -310,6 +311,7 @@ if ns.Share and ns.Share.RegisterKind then
                                 end
                             end
                         end
+                        if pause then pause() end
                     end
                 end
             end

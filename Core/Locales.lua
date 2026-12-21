@@ -2218,3 +2218,92 @@ for locale, list in pairs(hudQolTranslations) do
         for i, key in ipairs(hudQolKeys) do dst[key] = list[i] end
     end
 end
+
+local audioFocusKeys = {
+    "언어 설정이 저장되었습니다. 채팅창에 /reload 를 입력하면 적용됩니다.",
+    "낚시 중 배경음 집중",
+    "음소거 (0%)",
+    "은은하게 (15%)",
+    "배경음 유지",
+    "낚시하는 동안 배경음악·주변음 처리 방식(음소거 0% / 은은하게 15% / 유지)을 고릅니다. 낚시 종료, 전투 시작, 로그아웃 시 원래 음량으로 즉시 복원됩니다.",
+    "배경음 집중: %s",
+    "낚시 종료·전투 시작·로그아웃 시 원래 음량으로 자동 복원됩니다.",
+}
+local audioFocusTranslations = {
+    enUS = {
+        "Language setting saved. Type /reload in chat to apply.",
+        "Background audio focus",
+        "Mute (0%)",
+        "Soft (15%)",
+        "Keep",
+        "Choose how music and ambience behave while fishing (Mute 0% / Soft 15% / Keep). Original audio restores automatically on fishing end, combat start, or logout.",
+        "Audio focus: %s",
+        "Restores your original audio automatically on fishing end, combat start, or logout.",
+    },
+    deDE = {
+        "Spracheinstellung gespeichert. Gib /reload im Chat ein, um sie anzuwenden.",
+        "Hintergrundton-Fokus",
+        "Stumm (0%)",
+        "Leise (15%)",
+        "Behalten",
+        "Wählt, wie Musik und Umgebung beim Angeln geregelt werden (Stumm 0% / Leise 15% / Behalten). Die ursprüngliche Lautstärke wird bei Angelende, Kampfbeginn oder Logout sofort wiederhergestellt.",
+        "Ton-Fokus: %s",
+        "Stellt deine ursprüngliche Lautstärke bei Angelende, Kampfbeginn und Logout automatisch wieder her.",
+    },
+    frFR = {
+        "Langue enregistrée. Tapez /reload dans le chat pour l'appliquer.",
+        "Focus audio de fond",
+        "Muet (0%)",
+        "Doux (15%)",
+        "Garder",
+        "Choisit le comportement de la musique et de l'ambiance pendant la pêche (Muet 0% / Doux 15% / Garder). Le volume d'origine est rétabli automatiquement à la fin de la pêche, au début du combat ou à la déconnexion.",
+        "Focus audio : %s",
+        "Rétablit automatiquement votre volume d'origine à la fin de la pêche, au début du combat ou à la déconnexion.",
+    },
+    esES = {
+        "Idioma guardado. Escribe /reload en el chat para aplicarlo.",
+        "Foco de audio de fondo",
+        "Silencio (0%)",
+        "Suave (15%)",
+        "Mantener",
+        "Elige cómo se comportan la música y el ambiente al pescar (Silencio 0% / Suave 15% / Mantener). El volumen original se restaura automáticamente al terminar de pescar, entrar en combate o desconectarte.",
+        "Foco de audio: %s",
+        "Restaura tu volumen original automáticamente al terminar de pescar, entrar en combate o desconectarte.",
+    },
+    ruRU = {
+        "Язык сохранён. Введите /reload в чате, чтобы применить.",
+        "Фоновый звук при ловле",
+        "Тихо (0%)",
+        "Тише (15%)",
+        "Оставить",
+        "Режим музыки и окружения во время рыбалки (Тихо 0% / Тише 15% / Оставить). Исходная громкость автоматически восстанавливается по окончании рыбалки, в начале боя и при выходе.",
+        "Фокус звука: %s",
+        "Автоматически восстанавливает исходную громкость по окончании рыбалки, в начале боя и при выходе.",
+    },
+    zhCN = {
+        "语言设置已保存。在聊天框输入 /reload 即可生效。",
+        "钓鱼背景音专注",
+        "静音 (0%)",
+        "柔和 (15%)",
+        "保持原样",
+        "选择钓鱼时音乐与环境音的处理方式（静音 0% / 柔和 15% / 保持原样）。钓鱼结束、进入战斗或登出时将立即恢复原音量。",
+        "背景音专注：%s",
+        "钓鱼结束、进入战斗或登出时自动恢复原音量。",
+    },
+    zhTW = {
+        "語言設定已儲存。在聊天框輸入 /reload 即可套用。",
+        "釣魚背景音專注",
+        "靜音 (0%)",
+        "柔和 (15%)",
+        "保持原樣",
+        "選擇釣魚時音樂與環境音的處理方式（靜音 0% / 柔和 15% / 保持原樣）。釣魚結束、進入戰鬥或登出時會立即恢復原音量。",
+        "背景音專注：%s",
+        "釣魚結束、進入戰鬥或登出時自動恢復原音量。",
+    },
+}
+for locale, list in pairs(audioFocusTranslations) do
+    local dst = translationHelper[locale]
+    if dst then
+        for i, key in ipairs(audioFocusKeys) do dst[key] = list[i] end
+    end
+end

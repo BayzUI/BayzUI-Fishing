@@ -50,12 +50,22 @@ local DEFAULTS = {
 local containerFrame = CreateFrame("Frame")
 local EVENT_DISPATCH_TABLE = {}
 
+local PLAYER_UNIT_EVENTS = {
+    UNIT_SPELLCAST_CHANNEL_START = true,
+    UNIT_SPELLCAST_CHANNEL_STOP = true,
+    UNIT_SPELLCAST_STOP = true,
+    UNIT_INVENTORY_CHANGED = true,
+}
+
 function ns:SubscribeAddonEvent(event, fn)
     if not EVENT_DISPATCH_TABLE[event] then
         EVENT_DISPATCH_TABLE[event] = {}
         if not event:match("^AM_") then
-
-            pcall(containerFrame.RegisterEvent, containerFrame, event)
+            if PLAYER_UNIT_EVENTS[event] and type(containerFrame.RegisterUnitEvent) == "function" then
+                pcall(containerFrame.RegisterUnitEvent, containerFrame, event, "player")
+            else
+                pcall(containerFrame.RegisterEvent, containerFrame, event)
+            end
         end
     end
     table.insert(EVENT_DISPATCH_TABLE[event], fn)
@@ -155,6 +165,12 @@ ns:SubscribeAddonEvent("ADDON_LOADED", function(name)
     for entryKey, v in pairs(DEFAULTS) do
         if savedDB.settings[entryKey] == nil then savedDB.settings[entryKey] = v end
     end
+    local quietMode = savedDB.settings.soundQuietMode
+    if quietMode ~= "mute" and quietMode ~= "soft" and quietMode ~= "keep" then
+        quietMode = (savedDB.settings.soundQuiet ~= false) and "mute" or "keep"
+        savedDB.settings.soundQuietMode = quietMode
+    end
+    savedDB.settings.soundQuiet = (quietMode ~= "keep")
     ns.db = savedDB
     ns.settings = savedDB.settings
 

@@ -257,9 +257,21 @@ ns:SubscribeAddonEvent("PLAYER_DEAD", function()
         addEvent({ k = "dead" })
     end
 end)
-ns:SubscribeAddonEvent("UNIT_HEALTH", function(unit)
-    if fight and unit == "player" then pcall(noteHealth) end
-end)
+local playerHealthFrame = type(CreateFrame) == "function" and CreateFrame("Frame") or nil
+if playerHealthFrame then
+    if type(playerHealthFrame.RegisterUnitEvent) == "function" then
+        pcall(playerHealthFrame.RegisterUnitEvent, playerHealthFrame, "UNIT_HEALTH", "player")
+    else
+        pcall(playerHealthFrame.RegisterEvent, playerHealthFrame, "UNIT_HEALTH")
+    end
+    playerHealthFrame:SetScript("OnEvent", function(_, _, unit)
+        if fight and unit == "player" then pcall(noteHealth) end
+    end)
+else
+    ns:SubscribeAddonEvent("UNIT_HEALTH", function(unit)
+        if fight and unit == "player" then pcall(noteHealth) end
+    end)
+end
 for event in pairs(CHAT_EVENTS) do
     ns:SubscribeAddonEvent(event, function(...) pcall(onChat, event, ...) end)
 end

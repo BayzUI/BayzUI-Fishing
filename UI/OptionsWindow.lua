@@ -158,11 +158,13 @@ function SettingsDialog.definePopups()
     confirmSpecs = {
         WOWSMARTFISHING_RELOAD = {
             title = "BayzUI - Fishing",
-            text = L["언어를 바꾸려면 UI를 다시 불러와야 해요. 지금 다시 불러올까요?"],
-            button1 = L["다시 불러오기"],
-            button2 = L["나중에"],
+            text = L["언어 설정이 저장되었습니다. 채팅창에 /reload 를 입력하면 적용됩니다."],
+            button1 = L["확인"] or OKAY or YES,
+            button2 = L["취소"] or CANCEL or NO,
             danger = false,
-            OnAccept = function() ReloadUI() end,
+            OnAccept = function()
+                ns:Print(L["언어 설정이 저장되었습니다. 채팅창에 /reload 를 입력하면 적용됩니다."])
+            end,
         },
         BAYZUIFISHING_RESET_ZONE = {
             title = L["현재 지역 낚시 지점"] .. " " .. L["지우기"],
@@ -263,6 +265,7 @@ local CHECK_TOOLTIPS = {
     newFishAlert       = "도감에 없던 물고기를 처음 낚으면 소리와 채팅으로 알려줍니다.",
     soundBoost         = "낚시를 던져 기다리는 동안만 효과음을 키워 찌 소리가 잘 들리게 합니다.",
     soundQuiet         = "낚시하는 동안 배경음악과 주변 소리를 꺼서 찌 소리가 더 잘 들리게 합니다.",
+    soundQuietMode     = "낚시하는 동안 배경음악·주변음 처리 방식(음소거 0% / 은은하게 15% / 유지)을 고릅니다. 낚시 종료, 전투 시작, 로그아웃 시 원래 음량으로 즉시 복원됩니다.",
     shareCatches       = "BayzUI 애드온을 쓰는 다른 사용자에게 낚은 위치와 물고기를 보냅니다.",
     receiveShared      = "다른 사용자가 보낸 낚시 위치를 받아서 저장합니다.",
     showShared         = "공유받은 낚시 지점을 금색 테두리 핀으로 표시합니다.",
@@ -324,6 +327,14 @@ local function ensureWindow()
             out[i] = { value = item[1], text = item[2] }
         end
         return out
+    end
+
+    local quietModeOptions = function()
+        return {
+            { value = "mute", text = L["음소거 (0%)"] },
+            { value = "soft", text = L["은은하게 (15%)"] },
+            { value = "keep", text = L["배경음 유지"] },
+        }
     end
 
     local function toggleRow(key, rawKey)
@@ -396,7 +407,27 @@ local function ensureWindow()
                             toggleRow("setSoftInteract", "찌 자동 인식"),
                             toggleRow("expandInteract", "찌 인식 범위 넓히기"),
                             toggleRow("soundBoost", "낚시 중 소리 키우기"),
-                            toggleRow("soundQuiet", "음악·주변 소리 줄이기"),
+                            { kind = "choice", key = "soundQuietMode", list = true,
+                                text = function() return L["낚시 중 배경음 집중"] end,
+                                tip = function() return L[CHECK_TOOLTIPS.soundQuietMode] or CHECK_TOOLTIPS.soundQuietMode end,
+                                options = quietModeOptions,
+                                get = function()
+                                    if ns.SoundBoost and ns.SoundBoost.QuietMode then
+                                        return ns.SoundBoost.QuietMode()
+                                    end
+                                    local mode = ns.settings and ns.settings.soundQuietMode
+                                    if mode == "mute" or mode == "soft" or mode == "keep" then return mode end
+                                    return (ns.settings and ns.settings.soundQuiet ~= false) and "mute" or "keep"
+                                end,
+                                set = function(mode)
+                                    if ns.SoundBoost and ns.SoundBoost.SetQuietMode then
+                                        ns.SoundBoost.SetQuietMode(mode)
+                                    elseif ns.settings then
+                                        ns.settings.soundQuietMode = mode
+                                        ns.settings.soundQuiet = (mode ~= "keep")
+                                        ns:PublishAddonEvent("AM_SETTINGS_CHANGED", "soundQuietMode")
+                                    end
+                                end },
                         },
                     },
                     {
@@ -605,21 +636,26 @@ function ns:SetLanguage(code)
         ns:ApplyLanguage(code)
     end
     SettingsDialog.definePopups()
-    if settingsWin then settingsWin:Refresh() end
+    local reloadNotice = L["언어 설정이 저장되었습니다. 채팅창에 /reload 를 입력하면 적용됩니다."]
+    if settingsWin then
+        settingsWin:Refresh()
+        if settingsWin.Notice then settingsWin:Notice(reloadNotice) end
+    end
     if canvasHandle and canvasHandle.Refresh then canvasHandle.Refresh() end
     if ns.UpdateMapLegend then ns:UpdateMapLegend() end
     if ns.RefreshDonateLocale then ns:RefreshDonateLocale() end
-    if _G.BayzUI_FishingHUD and _G.BayzUI_FishingHUD.Update and _G.BayzUI_FishingHUD:IsShown() then
-        _G.BayzUI_FishingHUD:Update()
+    local hudFrame = rawget(_G, "BayzUI_FishingHUD")
+    if hudFrame and hudFrame.Update and hudFrame:IsShown() then
+        hudFrame:Update()
     end
-    if _G.BayzUI_FishingWindow and _G.BayzUI_FishingWindow.Refresh and _G.BayzUI_FishingWindow:IsShown() then
-        _G.BayzUI_FishingWindow:Refresh()
-    end
-    if _G.BayzUI_FishingWindow then
-        SettingsDialog.ask("WOWSMARTFISHING_RELOAD")
+    local fishWin = rawget(_G, "BayzUI_FishingWindow")
+    if fishWin and fishWin.Refresh and fishWin:IsShown() then
+        fishWin:Refresh()
     end
     ns:PublishAddonEvent("AM_DATA_CHANGED")
-    ns:Print(L["애드온 언어: %s"]:format(code == "auto" and L["자동 (게임 언어)"] or ns.LANGUAGE_NAMES[code]))
+    local langLabel = code == "auto" and L["자동 (게임 언어)"] or ((ns.LANGUAGE_NAMES and ns.LANGUAGE_NAMES[code]) or tostring(code))
+    ns:Print(L["애드온 언어: %s"]:format(langLabel))
+    ns:Print(reloadNotice)
 end
 
 ns:SubscribeAddonEvent("AM_SETTINGS_CHANGED", function(key)
