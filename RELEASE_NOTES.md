@@ -1,9 +1,9 @@
-# v1.0.2
+# v1.0.3
 
 ### 한국어
-- 낚시 오디오 집중 모드 및 전투 시작 시 즉시 복원 안전장치를 추가하고, 낚시 이벤트 유닛 필터링으로 프레임 부하를 줄였습니다.
-- 공용 게임패드·데이터 공유 라이브러리를 최신화했습니다.
+- 최근 클릭·사용한 BayzUI 창이 자동으로 최상단에 표시되도록 공용 창 포커스 관리를 추가했습니다.
+- 이동 가능한 낚시 도감 및 설정 창을 게임 화면 밖으로도 자유롭게 옮길 수 있도록 화면 경계 제한을 해제했습니다.
 
 ### English
-- Added Fishing Audio Focus mode with automatic restore on combat entry, and reduced event overhead via player-unit filtering.
-- Updated shared gamepad and data-sync libraries.
+- Added shared BayzUI window focus management so the most recently used window automatically rises to the front.
+- Removed strict screen-edge clamping so movable journal and settings windows can be dragged freely past screen borders.
