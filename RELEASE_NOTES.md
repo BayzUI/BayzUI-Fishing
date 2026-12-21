@@ -1,11 +1,9 @@
-# v1.0.1
+# v1.0.2
 
 ### 한국어
-- 낚시 HUD 미끼 버튼이 키 누름 시전 설정에서도 정상 작동하도록 수정하고 전투 중 HUD 오염 방지 및 추천 낚시터 길찾기를 안정화했습니다.
-- 실시간 공유 낚시 떼 경과 시간 표시와 시세 조회(로컬/공유 시세 구분)를 정확하게 수정했습니다.
-- 미니게임 클리어 팝업(ESC 닫기 지원)을 추가하고 리듬 게임 패드 취소 시 키보드 입력 잠금 해제 버그를 수정했습니다.
+- 낚시 오디오 집중 모드 및 전투 시작 시 즉시 복원 안전장치를 추가하고, 낚시 이벤트 유닛 필터링으로 프레임 부하를 줄였습니다.
+- 공용 게임패드·데이터 공유 라이브러리를 최신화했습니다.
 
 ### English
-- Fixed the HUD lure button under ActionButtonUseKeyDown, hardened HUD combat safety, and improved fishing spot waypoint routing.
-- Fixed live shared fishing pool age timestamps and local vs. shared market price attribution.
-- Added mini-game clear popups with Escape dismissal and fixed gamepad cancel leaking keyboard capture in Rhythm.
+- Added Fishing Audio Focus mode with automatic restore on combat entry, and reduced event overhead via player-unit filtering.
+- Updated shared gamepad and data-sync libraries.
