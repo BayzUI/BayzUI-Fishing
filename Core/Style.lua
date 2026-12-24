@@ -148,12 +148,19 @@ function StyleService:Toggle(parent, onChange)
     return buttonWidget
 end
 
+local function embeddedItemName(itemID)
+    local locale = GetLocale and GetLocale()
+    if locale == "enGB" then locale = "enUS" elseif locale == "esMX" then locale = "esES" end
+    local names = ns.ItemNames and ns.ItemNames[locale]
+    return names and names[itemID]
+end
+
 function ns:ItemName(itemID, plain)
     local displayName = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID))
         or (GetItemInfo and select(1, GetItemInfo(itemID)))
     if not displayName then
         if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
-        return L["불러오는 중..."]
+        return embeddedItemName(itemID) or L["불러오는 중..."]
     end
     if plain then return displayName end
     local quality = (C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(itemID))

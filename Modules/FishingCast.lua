@@ -400,6 +400,26 @@ function DoubleClickCastEngine.cvarsBeforePole()
     return ns.db.cvarsBeforePole
 end
 
+local function softTargetGuard()
+    local g = rawget(_G, "BayzUI_SoftTargetGuard")
+    if type(g) ~= "table" then
+        g = { owners = {}, baseline = {} }
+        _G.BayzUI_SoftTargetGuard = g
+    end
+    if type(g.owners) ~= "table" then g.owners = {} end
+    if type(g.baseline) ~= "table" then g.baseline = {} end
+    return g
+end
+
+local function otherSoftTargetClaim(guard, name)
+    for owner, claims in pairs(guard.owners) do
+        if owner ~= "fishing" and type(claims) == "table" and claims[name] ~= nil then
+            return claims[name]
+        end
+    end
+    return nil
+end
+
 local LOGIN_QUIET = 25
 local loadedAt = GetTime and GetTime() or 0
 local function afterLogin(fn)
@@ -414,21 +434,45 @@ function DoubleClickCastEngine.commitSoftInteract(forceRestore)
     end
     DoubleClickCastEngine.softInteractPending = nil
     local cvarsBeforePole = DoubleClickCastEngine.cvarsBeforePole()
+    local guard = softTargetGuard()
+    if type(guard.owners.fishing) ~= "table" then guard.owners.fishing = {} end
+    local claims = guard.owners.fishing
     local active = not forceRestore and ns.settings and ns.settings.setSoftInteract and DoubleClickCastEngine.containsPole()
     local applied, restored = false, false
     for _, cv in ipairs(SOFT_INTERACT_CVARS) do
         local wanted = active and ns.settings[cv.option]
         local okRead, current = pcall(GetCVar, cv.name)
+        if guard.baseline[cv.name] == nil and cvarsBeforePole[cv.name] ~= nil then
+            guard.baseline[cv.name] = cvarsBeforePole[cv.name]
+        end
         if okRead and current ~= nil then
             if wanted then
-                if cvarsBeforePole[cv.name] == nil then cvarsBeforePole[cv.name] = current end
-                if current ~= tostring(cv.value) then applied = true end
+                local wantStr = tostring(cv.value)
+                claims[cv.name] = wantStr
+                if guard.baseline[cv.name] == nil then guard.baseline[cv.name] = current end
+                if cvarsBeforePole[cv.name] == nil then cvarsBeforePole[cv.name] = guard.baseline[cv.name] end
+                if current ~= wantStr then applied = true end
                 DoubleClickCastEngine.assignCVarSafe(cv.name, cv.value)
-            elseif cvarsBeforePole[cv.name] ~= nil then
-                if current ~= cvarsBeforePole[cv.name] then restored = true end
-                DoubleClickCastEngine.assignCVarSafe(cv.name, cvarsBeforePole[cv.name])
-                cvarsBeforePole[cv.name] = nil
+            else
+                claims[cv.name] = nil
+                local otherClaim = otherSoftTargetClaim(guard, cv.name)
+                if otherClaim ~= nil then
+                    if current ~= tostring(otherClaim) then
+                        DoubleClickCastEngine.assignCVarSafe(cv.name, otherClaim)
+                    end
+                    cvarsBeforePole[cv.name] = nil
+                elseif cvarsBeforePole[cv.name] ~= nil or guard.baseline[cv.name] ~= nil then
+                    local baseVal = guard.baseline[cv.name] or cvarsBeforePole[cv.name]
+                    if baseVal ~= nil then
+                        if current ~= tostring(baseVal) then restored = true end
+                        DoubleClickCastEngine.assignCVarSafe(cv.name, baseVal)
+                    end
+                    cvarsBeforePole[cv.name] = nil
+                    guard.baseline[cv.name] = nil
+                end
             end
+        elseif not wanted then
+            claims[cv.name] = nil
         end
     end
     if forceRestore then return end

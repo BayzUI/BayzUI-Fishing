@@ -149,16 +149,19 @@ function LiveFishingHUD.buildHUD()
         hudDragging = true
         self:StartMoving()
     end)
-    windowFrame:SetScript("OnDragStop", function(self)
-        if not hudDragging then return end
+    -- 끌던 중 전투가 시작되면 창이 잠기기 전에 끌기를 끝낸다. 이미 잠겼으면 전투가 끝난 뒤 끝낸다.
+    local function finishHudDrag()
+        if not hudDragging or inCombat() then return end
         hudDragging = false
-        if inCombat() then return end
-        self:StopMovingOrSizing()
-        local anchorTarget, _, relativePoint, coordX, coordY = self:GetPoint()
+        windowFrame:StopMovingOrSizing()
+        local anchorTarget, _, relativePoint, coordX, coordY = windowFrame:GetPoint()
         if anchorTarget then
             ns.db.hudPos = { anchorTarget, relativePoint, coordX, coordY }
         end
-    end)
+    end
+    windowFrame:SetScript("OnDragStop", finishHudDrag)
+    ns:SubscribeAddonEvent("PLAYER_REGEN_DISABLED", finishHudDrag)
+    ns:SubscribeAddonEvent("PLAYER_REGEN_ENABLED", finishHudDrag)
     windowFrame:SetScript("OnClick", function(_, button)
         if button == "RightButton" then ns:OpenSettings() else ns:ToggleWindow("session") end
     end)

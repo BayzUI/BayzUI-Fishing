@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 16002
 ## Title: BayzUI - Fishing
 ## Title-enUS: BayzUI - Fishing
 ## Title-koKR: BayzUI - Fishing
@@ -42,6 +42,7 @@ Core\Style.lua
 Core\Widgets.lua
 Core\WorldMapDock.lua
 Data\FishData.lua
+Data\ItemNames.lua
 Modules\Lures.lua
 Modules\FishingCast.lua
 Modules\SoundBoost.lua
