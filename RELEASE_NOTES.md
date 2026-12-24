@@ -1,9 +1,13 @@
-# v1.0.3
+# v1.0.4
 
 ### 한국어
-- 최근 클릭·사용한 BayzUI 창이 자동으로 최상단에 표시되도록 공용 창 포커스 관리를 추가했습니다.
-- 이동 가능한 낚시 도감 및 설정 창을 게임 화면 밖으로도 자유롭게 옮길 수 있도록 화면 경계 제한을 해제했습니다.
+- 수정: 미니게임 오늘의 도전 툴팁에 날짜 대신 %s가 나오던 문제.
+- 수정: 지도 애드온(BayzUI - Map Finder)과 함께 쓸 때 낚시용 상호작용 설정이 서로 덮어써지던 문제.
+- 수정: 낚시 창을 끄는 중에 전투가 시작되면 창이 마우스에 붙어 있던 문제.
+- 개선: 물고기와 낚시 아이템 이름이 "불러오는 중..." 없이 바로 나옵니다.
 
 ### English
-- Added shared BayzUI window focus management so the most recently used window automatically rises to the front.
-- Removed strict screen-edge clamping so movable journal and settings windows can be dragged freely past screen borders.
+- Fixed: the daily challenge tooltip in the mini games showed %s instead of the date.
+- Fixed: interaction settings for fishing could be overwritten when used together with BayzUI - Map Finder.
+- Fixed: the fishing window stayed on the cursor if combat started while you were dragging it.
+- Improved: names of fish and fishing items now appear right away instead of "Loading...".
