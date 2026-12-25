@@ -1,19 +1,13 @@
-# v1.0.6
+# v1.0.7
 
 ### 한국어
-- 수정: 미니게임 창이 열려 있으면 스페이스바와 원버튼 낚시 키가 듣지 않아 물고기를 건져 올릴 수 없던 문제를 고쳤습니다.
-- 변경: 스도쿠, 그림 퍼즐, 버블 슈터는 마우스로만 합니다. 키보드는 게임이 그대로 씁니다.
-- 변경: 리듬 게임은 스페이스바를 쓰지 않습니다. 페달은 N과 V(왼손 배치는 N)이고, 줄마다 키를 2개까지 정할 수 있습니다.
-- 변경: 리듬 게임에서 스페이스바, 상호작용 키, 원버튼 낚시 키는 고를 수 없으며, 겹치면 가까운 빈 키로 바뀝니다.
-- 개선: 미니게임 기록과 순위를 한 벌 더 저장해, 애드온을 업데이트하거나 구성이 바뀌어도 남습니다.
-- 수정: 순위표가 가득 차도 내 캐릭터의 기록이 밀려나지 않습니다.
-- 수정: 다른 캐릭터로 접속했을 때 그 캐릭터가 세우지 않은 기록이 순위에 올라가지 않습니다.
+- 변경: 처음 설치하면 낚시 창과 낚시 기록 창이 새 기본 위치에서 시작합니다.
+- 새로 설치한 경우, 위치 초기화를 누르면 이 새 기본 위치로 돌아갑니다.
+- 변경: 처음 설치하면 화면의 애드온 아이콘 줄이 새 기본 위치에서 시작합니다.
+- 이미 쓰고 계신 분의 위치와 설정은 바뀌지 않습니다.
 
 ### English
-- Fixed: with a mini-game window open, Space and the one-button fishing key did not work, so a fish could not be reeled in.
-- Changed: Sudoku, the picture puzzle and Bubble Shooter are now played with the mouse only. The keyboard stays with the game.
-- Changed: the rhythm game no longer uses Space. The pedal is N and V (N in the left-hand layout), and each lane can have up to 2 keys.
-- Changed: Space, your interact key and the one-button fishing key cannot be chosen in the rhythm game; a lane that clashes moves to a nearby free key.
-- Improved: mini-game records and rankings are saved in a second copy, so they stay after updates or changes to your addons.
-- Fixed: your own characters' records are no longer pushed off a full ranking.
-- Fixed: logging in with another character no longer puts records it did not set into the rankings.
+- Changed: on a first install, the fishing window and the fishing log start at new default places.
+- On a new install, resetting the position returns to this new default place.
+- Changed: on a first install, the row of addon icons starts at a new default place.
+- If you already use this addon, your places and settings stay as they are.
