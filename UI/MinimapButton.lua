@@ -40,7 +40,7 @@ function MinimapLauncherButton.refreshPosition()
     local isFree = ns.settings and ns.settings.minimapFreeX and ns.settings.minimapFreeY
     local isMinimapDocked = ns.settings and ns.settings.minimapDocked == true
     if not isFree and not isMinimapDocked and gp and gp.PlaceLauncherDefault then
-        gp.PlaceLauncherDefault(button)
+        gp.PlaceLauncherDefault(button, ns.db and ns.db.firstLayout)
         return
     end
     if gp and gp.MarkLauncherCustom then gp.MarkLauncherCustom(button) end

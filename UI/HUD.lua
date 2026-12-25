@@ -848,6 +848,19 @@ function LiveFishingHUD.refreshVisibility()
     end
 end
 
+local function placeHUDDefault(frame)
+    local db = ns.db
+    if db and db.firstLayout then ns.FirstLayout(db) end
+    local p = db and db.hudPos
+    frame:ClearAllPoints()
+    if p then
+        frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+    else
+        frame:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
+    end
+end
+ns.PlaceHUDDefault = placeHUDDefault
+
 function ns:ResetHUDPosition()
     if ns.db then ns.db.hudPos = nil end
     if hud then
@@ -856,8 +869,9 @@ function ns:ResetHUDPosition()
             return
         end
         pendingCombatResetPos = false
-        hud:ClearAllPoints()
-        hud:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
+        placeHUDDefault(hud)
+    elseif ns.db and ns.db.firstLayout then
+        ns.FirstLayout(ns.db)
     end
 end
 
@@ -865,10 +879,7 @@ local function flushPendingCombat()
     if inCombat() then return end
     if pendingCombatResetPos then
         pendingCombatResetPos = false
-        if hud then
-            hud:ClearAllPoints()
-            hud:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
-        end
+        if hud then placeHUDDefault(hud) end
     end
     if pendingCombatRefresh then
         pendingCombatRefresh = false

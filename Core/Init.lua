@@ -148,13 +148,20 @@ end
 
 ns:SubscribeAddonEvent("PLAYER_REGEN_ENABLED", CoreBootstrap.flushDeferredChat)
 
+-- First install only: accounts that already have saved settings keep theirs (db.firstLayout marks the new ones).
+function ns.FirstLayout(db)
+    db.hudPos = { "BOTTOM", "BOTTOM", -425, 152 }
+    if db.logPos == nil then db.logPos = { "CENTER", "CENTER", 177, 10 } end
+end
+
 ns:SubscribeAddonEvent("ADDON_LOADED", function(name)
     if name ~= ADDON then return end
     if type(BayzUI_FishingDB) ~= "table" then
         if type(BayzUI_FishingDB) == "table" then
             BayzUI_FishingDB = BayzUI_FishingDB
         else
-            BayzUI_FishingDB = {}
+            BayzUI_FishingDB = { firstLayout = 1 }
+            ns.FirstLayout(BayzUI_FishingDB)
         end
     end
     BayzUI_FishingDB = BayzUI_FishingDB

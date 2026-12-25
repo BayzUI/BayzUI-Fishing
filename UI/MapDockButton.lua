@@ -264,9 +264,10 @@ function ns:ResetMapButton()
     ns.PlaceMapButton()
     if ns.ResetMinimapButton then ns:ResetMinimapButton() end
     if ns.db then ns.db.hudPos = nil end
-    if _G.BayzUI_FishingHUD then
-        _G.BayzUI_FishingHUD:ClearAllPoints()
-        _G.BayzUI_FishingHUD:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
+    if _G.BayzUI_FishingHUD and ns.PlaceHUDDefault then
+        ns.PlaceHUDDefault(_G.BayzUI_FishingHUD)
+    elseif ns.db and ns.db.firstLayout then
+        ns.FirstLayout(ns.db)
     end
     ns:Print(L["지도 버튼 위치를 처음으로 되돌렸어요."])
 end
