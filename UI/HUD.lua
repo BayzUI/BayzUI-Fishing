@@ -438,7 +438,7 @@ function LiveFishingHUD.buildHUD()
             if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.accent)) end
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine(L["미니게임"], 1, 1, 1)
-            GameTooltip:AddLine(L["찌를 기다리는 동안 미니게임 창을 엽니다. 원버튼 키는 그대로 낚시에 쓰입니다."], unpack(StyleService.muted))
+            GameTooltip:AddLine(L["찌를 기다리는 동안 미니게임 창을 엽니다. 원버튼 키는 그대로 낚시에 쓰입니다."], StyleService.muted[1], StyleService.muted[2], StyleService.muted[3], true)
             GameTooltip:AddDoubleLine(" ", "BayzUI - Fishing", 0, 0, 0, 0.5, 0.5, 0.5)
             GameTooltip:Show()
             if _G.BayzUITooltipTagSizer and _G.BayzUITooltipTagSizer.Refit then pcall(_G.BayzUITooltipTagSizer.Refit, GameTooltip) end

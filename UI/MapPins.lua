@@ -277,7 +277,7 @@ function BayzUI_FishingPinMixin:OnMouseEnter(motion)
 
     if type(entry.members) == "table" and #entry.members > 0 then
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(L["이 근처 %d곳 더 (지도에 작은 점으로 표시)"]:format(#entry.members), unpack(StyleService.muted))
+        GameTooltip:AddLine(L["이 근처 %d곳 더 (지도에 작은 점으로 표시)"]:format(#entry.members), StyleService.muted[1], StyleService.muted[2], StyleService.muted[3], true)
     end
     GameTooltip:AddDoubleLine(" ", "BayzUI - Fishing", 0, 0, 0, 0.5, 0.5, 0.5)
     GameTooltip:Show()
