@@ -6,9 +6,11 @@ local lures = {
     { id = 6533, bonus = 100, skill = 100 },
     { id = 6532, bonus = 75, skill = 100 },
     { id = 7307, bonus = 75, skill = 100 },
+    { id = 291005, bonus = 60, skill = 50 },
     { id = 6811, bonus = 50, skill = 50 },
     { id = 6530, bonus = 50, skill = 50 },
     { id = 6529, bonus = 25, skill = 1 },
+    { id = 268880, bonus = 25, skill = 1 },
 }
 
 local read, number = ns.UnwrapSafeValue, ns.CoerceSafeNumber
@@ -74,28 +76,81 @@ function Cast.needsLure()
     return Cast.selectLure() ~= nil
 end
 
+-- Cooked dishes whose Well Fed buff raises Fishing, best first.
 local FISHING_FOODS = {
-    { id = 34832, spellId = 45694, bonus = 10 },
+    { id = 8957, bonus = 18, level = 45 },
+    { id = 13930, bonus = 18, level = 35 },
+    { id = 4594, bonus = 12, level = 25 },
+    { id = 4593, bonus = 8, level = 15 },
+    { id = 5476, bonus = 5, level = 5 },
+    { id = 6316, bonus = 3, level = 5 },
 }
+local FISHING_FOOD_BUFF = 1249521
 
-local function hasPlayerBuff(spellId)
-    if C_UnitAuras and type(C_UnitAuras.GetPlayerAuraBySpellID) == "function" then
-        local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, spellId)
-        if ok and aura ~= nil and not (issecretvalue and issecretvalue(aura)) then return true end
+-- The buff arrives after 10 seconds of sitting and eating.
+local MEAL_SECONDS = 11.5
+local USE_CHECK_SECONDS = 2
+local RETRY_NOT_EATEN = 60
+local RETRY_NO_BUFF = 900
+local meal, retryAt
+
+local function itemCount(id)
+    return number(read(C_Item and C_Item.GetItemCount or GetItemCount, id)) or 0
+end
+
+-- true / false, or nil when the game does not let addons read it
+local function foodBuff()
+    if not (C_UnitAuras and type(C_UnitAuras.GetPlayerAuraBySpellID) == "function") then return nil end
+    local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, FISHING_FOOD_BUFF)
+    if not ok or (issecretvalue and issecretvalue(aura)) then return nil end
+    return aura ~= nil
+end
+
+function Cast.fishingFoodActive()
+    return foodBuff() == true
+end
+
+function Cast.fishingFoodCount()
+    local total = 0
+    for _, food in ipairs(FISHING_FOODS) do total = total + itemCount(food.id) end
+    return total
+end
+
+function Cast.noteFishingFoodUsed(food)
+    meal = { id = food.id, count = itemCount(food.id), at = GetTime() }
+end
+
+-- While this is true the fishing key does nothing, so a cast does not cut the meal short.
+function Cast.eatingFishingFood()
+    if not meal then return false end
+    if foodBuff() then
+        meal = nil
+        return false
     end
-    return false
+    local elapsed = GetTime() - meal.at
+    if elapsed > USE_CHECK_SECONDS and itemCount(meal.id) >= meal.count then
+        meal, retryAt = nil, GetTime() + RETRY_NOT_EATEN
+        return false
+    end
+    if elapsed > MEAL_SECONDS then
+        meal, retryAt = nil, GetTime() + RETRY_NO_BUFF
+        return false
+    end
+    return true
 end
 
 function Cast.selectFishingFood()
     if not (ns.settings and ns.settings.autoFishFood) then return nil end
     if InCombatLockdown and InCombatLockdown() then return nil end
-    local count = C_Item and C_Item.GetItemCount or GetItemCount
-    if not count then return nil end
+    if retryAt and GetTime() < retryAt then return nil end
+    if foodBuff() ~= false then return nil end
+    local level = number(read(UnitLevel, "player"))
     for _, food in ipairs(FISHING_FOODS) do
-        local available = number(read(count, food.id))
-        if available and available > 0 and not hasPlayerBuff(food.spellId) then
-            return food
-        end
+        if (not level or level >= food.level) and itemCount(food.id) > 0 then return food end
     end
     return nil
 end
+
+local function stopMeal() meal = nil end
+ns:SubscribeAddonEvent("PLAYER_STARTED_MOVING", stopMeal)
+ns:SubscribeAddonEvent("PLAYER_REGEN_DISABLED", stopMeal)

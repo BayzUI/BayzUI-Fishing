@@ -55,6 +55,7 @@ local PLAYER_UNIT_EVENTS = {
     UNIT_SPELLCAST_CHANNEL_STOP = true,
     UNIT_SPELLCAST_STOP = true,
     UNIT_INVENTORY_CHANGED = true,
+    UNIT_AURA = true,
 }
 
 function ns:SubscribeAddonEvent(event, fn)

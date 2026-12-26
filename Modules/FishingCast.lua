@@ -100,7 +100,7 @@ local fishingStock, fishingLootAt
 local clamContentsHandled = false
 local directClamAttempt, directClamFailed, lastClamUseAt
 local retryClamID
-local keyClam
+local keyClam, keyFood
 
 local tradeWindows = {}
 
@@ -290,7 +290,7 @@ function DoubleClickCastEngine.isClamLoot()
 end
 
 function DoubleClickCastEngine.assembleMacro()
-    keyClam = nil
+    keyClam, keyFood = nil, nil
     if ns.settings.autoClam and (directClamAttempt or clamContentsHandled) then return "" end
     if next(caughtClams) and clamUseReady() then
         local _, _, itemID = DoubleClickCastEngine.resolveClam()
@@ -304,12 +304,14 @@ function DoubleClickCastEngine.assembleMacro()
             return ""
         end
     end
+    if DoubleClickCastEngine.eatingFishingFood() then return "" end
     local lure = DoubleClickCastEngine.selectLure()
     if lure then
         return "/use item:" .. lure.id .. "\n/use 16"
     end
-    local food = DoubleClickCastEngine.selectFishingFood and DoubleClickCastEngine.selectFishingFood()
+    local food = DoubleClickCastEngine.selectFishingFood()
     if food then
+        keyFood = food
         return "/use item:" .. food.id
     end
     local displayName = DoubleClickCastEngine.resolveFishingSpellName()
@@ -319,6 +321,22 @@ end
 
 castButton:SetScript("PreClick", function()
     if keyClam and not InCombatLockdown() then lastClamUseAt = GetTime() end
+    if keyFood and not InCombatLockdown() then
+        DoubleClickCastEngine.noteFishingFoodUsed(keyFood)
+        for _, delay in ipairs({ 0.1, 2.2, 11.7 }) do
+            C_Timer.After(delay, function() DoubleClickCastEngine.refreshActiveView() end)
+        end
+    end
+end)
+
+local foodBuffSeen
+ns:SubscribeAddonEvent("UNIT_AURA", function(unit)
+    if ns.CoerceSafeString(unit) ~= "player" or InCombatLockdown() then return end
+    if not (ns.settings and ns.settings.autoFishFood) then return end
+    local active = DoubleClickCastEngine.fishingFoodActive()
+    if active == foodBuffSeen then return end
+    foodBuffSeen = active
+    DoubleClickCastEngine.refreshActiveView()
 end)
 
 function DoubleClickCastEngine.assignMode(newMode)

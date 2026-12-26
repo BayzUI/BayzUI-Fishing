@@ -20,21 +20,11 @@ local function isKo()
 end
 
 local function hasFishingFoodBuff()
-    if C_UnitAuras and type(C_UnitAuras.GetPlayerAuraBySpellID) == "function" then
-        local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, 45694)
-        if ok and aura ~= nil and not (issecretvalue and issecretvalue(aura)) then return true end
-    end
-    return false
+    return ns.DoubleClickCastEngine.fishingFoodActive()
 end
 
 local function fishingFoodCount()
-    local countFn = (C_Item and C_Item.GetItemCount) or GetItemCount
-    if not countFn then return 0 end
-    if ns.CoerceSafeNumber and ns.UnwrapSafeValue then
-        return ns.CoerceSafeNumber(ns.UnwrapSafeValue(countFn, 34832)) or 0
-    end
-    local ok, n = pcall(countFn, 34832)
-    return (ok and type(n) == "number" and not (issecretvalue and issecretvalue(n))) and n or 0
+    return ns.DoubleClickCastEngine.fishingFoodCount()
 end
 
 local function safeBestLureInfo()

@@ -389,7 +389,7 @@ local function ensureWindow()
                             toggleRow("autoLure", "미끼 자동 사용"),
                             { kind = "toggle", key = "autoFishFood",
                                 text = { "낚시 버프 음식 자동 사용", "Auto-use Fishing Buff Food" },
-                                tip = { "낚시 시전 전 럼지 선장의 맥주 등 낚시 숙련도 음식을 자동으로 먹습니다.", "Automatically consumes fishing skill buff food before casting." },
+                                tip = { "표범메기 구이처럼 낚시 숙련을 올려 주는 요리를 낚시 전에 먹습니다. 버프를 받을 때까지 10초 동안 앉아 있습니다.", "Eats a dish that raises Fishing, such as Bristle Whisker Catfish, before casting. You stay seated for 10 seconds until the buff arrives." },
                                 get = function() return ns.settings.autoFishFood and true or false end,
                                 set = function(v)
                                     ns.settings.autoFishFood = v and true or false

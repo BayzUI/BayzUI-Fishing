@@ -189,12 +189,8 @@ function FishingJournalWindow.assembleSession(page)
             local lureTag = string.format(ko and "미끼 %d개 (%s)" or "Lure ×%d (%s)", lureCnt, autoLure and (ko and "자동" or "Auto") or (ko and "수동" or "Manual"))
             self.readyBox.line1:SetText(rodText .. "  |cff556677·|r  " .. lureTag)
 
-            local hasFoodBuff = false
-            if C_UnitAuras and type(C_UnitAuras.GetPlayerAuraBySpellID) == "function" then
-                local okFood, foodAura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, 45694)
-                hasFoodBuff = okFood and foodAura ~= nil
-            end
-            local foodCnt = (cntFn and (ns.CoerceSafeNumber and ns.CoerceSafeNumber(ns.UnwrapSafeValue(cntFn, 34832)) or 0)) or 0
+            local hasFoodBuff = ns.DoubleClickCastEngine.fishingFoodActive()
+            local foodCnt = ns.DoubleClickCastEngine.fishingFoodCount()
             local foodTag = hasFoodBuff and (ko and "|cff60cea3음식 버프 활성|r" or "|cff60cea3Food Active|r")
                 or (string.format(ko and "음식 %d개" or "Food ×%d", foodCnt))
             local skillTag
