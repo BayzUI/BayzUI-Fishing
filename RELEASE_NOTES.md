@@ -1,9 +1,7 @@
-# v1.0.9
+# v1.0.10
 
 ### 한국어
-- 수정: 표범메기 구이를 비롯해 낚시 숙련을 올려 주는 요리 6가지를 인식하지 못하던 문제를 고쳤습니다. (호수프렌지 별미, 광포어살 요리, 표범메기 구이, 돌비늘대구 구이, 붉은아가미돔 통구이, 가시지느러미넙치 구이)
-- 개선: 음식 자동 사용을 켜면 숙련을 가장 많이 올려 주는 요리부터 먹고, 버프를 받을 때까지 기다린 뒤 낚시를 이어갑니다.
+- 개선: 독일어, 프랑스어, 스페인어, 러시아어, 중국어(간체·번체)에서 영어로 나오던 낚시 창, 기록 창, 설정 창, 작은 낚시 창(HUD)의 글을 각 언어로 번역했습니다. 황금 어장, 낚시 시계, 어군 제보와 남은 시간도 포함합니다.
 
 ### English
-- Fixed: the six dishes that raise Fishing, including Bristle Whisker Catfish, were not recognized.
-- Improved: with auto-use food on, the dish with the highest Fishing bonus is eaten first, and fishing continues once the buff arrives.
+- Improved: the fishing window, log, settings and the small fishing HUD are now fully translated in German, French, Spanish, Russian and Chinese (Simplified and Traditional). This includes golden spots, the fish clock, reported pools and remaining times.
