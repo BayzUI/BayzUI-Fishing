@@ -15,10 +15,6 @@ local function inCombat()
     return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
 end
 
-local function isKo()
-    return L and L["설정"] == "설정"
-end
-
 local function hasFishingFoodBuff()
     return ns.DoubleClickCastEngine.fishingFoodActive()
 end
@@ -254,8 +250,8 @@ function LiveFishingHUD.buildHUD()
             GameTooltip:AddLine(L["가방에 사용할 수 있는 미끼가 없어요."], 0.85, 0.55, 0.45)
         end
         GameTooltip:AddLine(L["자동 미끼"] .. ": " .. (autoOn and L["|cff00ff00켜짐|r"] or L["|cffff4040꺼짐|r"]), unpack(StyleService.muted))
-        GameTooltip:AddLine(isKo() and "왼쪽 클릭: 최고 미끼 즉시 사용 (비전투)" or "Left-Click: Apply best lure now (OOC)", 0.45, 0.85, 0.96)
-        GameTooltip:AddLine(isKo() and "오른쪽 클릭: 미끼 자동 사용 켜기/끄기" or "Right-Click: Toggle auto-lure", unpack(StyleService.muted))
+        GameTooltip:AddLine(ns.Tr("왼쪽 클릭: 최고 미끼 즉시 사용 (비전투)", "Left-Click: Apply best lure now (OOC)"), 0.45, 0.85, 0.96)
+        GameTooltip:AddLine(ns.Tr("오른쪽 클릭: 미끼 자동 사용 켜기/끄기", "Right-Click: Toggle auto-lure"), unpack(StyleService.muted))
         GameTooltip:AddDoubleLine(" ", "BayzUI - Fishing", 0, 0, 0, 0.5, 0.5, 0.5)
         GameTooltip:Show()
         if _G.BayzUITooltipTagSizer and _G.BayzUITooltipTagSizer.Refit then pcall(_G.BayzUITooltipTagSizer.Refit, GameTooltip) end
@@ -278,7 +274,7 @@ function LiveFishingHUD.buildHUD()
 
     local rodBtn = makeHudButton(windowFrame, 18, "steel", StyleService.text)
     rodBtn:SetPoint("RIGHT", lureBtn, "LEFT", -4, 0)
-    rodBtn.label:SetText(isKo() and "낚싯대" or "Rod")
+    rodBtn.label:SetText(ns.Tr("낚싯대", "Rod"))
     sizeButtonToLabel(rodBtn, 36, 10)
     rodBtn:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -287,14 +283,14 @@ function LiveFishingHUD.buildHUD()
         if worn then
             GameTooltip:AddLine(ns:ItemName(worn), 0.929, 0.957, 0.969)
         end
-        GameTooltip:AddLine(isKo() and "클릭: 최고 낚싯대 착용 / 평소 무기 복귀 (비전투)" or "Click: Swap best rod / weapons (OOC)", unpack(StyleService.muted))
+        GameTooltip:AddLine(ns.Tr("클릭: 최고 낚싯대 착용 / 평소 무기 복귀 (비전투)", "Click: Swap best rod / weapons (OOC)"), unpack(StyleService.muted))
         GameTooltip:Show()
     end)
     rodBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
     rodBtn:SetScript("OnClick", function()
         if InCombatLockdown and InCombatLockdown() then
             if UIErrorsFrame and UIErrorsFrame.AddMessage then
-                pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, isKo() and "전투 중에는 장비를 바꿀 수 없습니다." or "Cannot swap gear in combat.", 1, 0.78, 0.25, 1)
+                pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, ns.Tr("전투 중에는 장비를 바꿀 수 없습니다.", "Cannot swap gear in combat."), 1, 0.78, 0.25, 1)
             end
             return
         end
@@ -305,17 +301,17 @@ function LiveFishingHUD.buildHUD()
 
     local foodBadge = makeHudButton(windowFrame, 18, "steel", StyleService.muted)
     foodBadge:SetPoint("RIGHT", rodBtn, "LEFT", -4, 0)
-    foodBadge.label:SetText(isKo() and "음식" or "Food")
+    foodBadge.label:SetText(ns.Tr("음식", "Food"))
     sizeButtonToLabel(foodBadge, 32, 10)
     foodBadge:HookScript("OnEnter", function(self)
         local cnt = fishingFoodCount()
         local active = hasFishingFoodBuff()
         local autoFood = ns.settings and ns.settings.autoFishFood
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(isKo() and "낚시 버프 음식" or "Fishing Buff Food", unpack(StyleService.accent))
-        GameTooltip:AddLine((isKo() and "상태: " or "Status: ") .. (active and (isKo() and "|cff00ff00활성|r" or "|cff00ff00Active|r") or (isKo() and "|cff8c94a3없음|r" or "|cff8c94a3None|r")), 0.929, 0.957, 0.969)
-        GameTooltip:AddLine(string.format(isKo() and "보유: %d개 · 자동 사용: %s" or "In bags: %d · Auto: %s", cnt, autoFood and (isKo() and "켬" or "On") or (isKo() and "끔" or "Off")), unpack(StyleService.muted))
-        GameTooltip:AddLine(isKo() and "클릭: 음식 자동 사용 켜기/끄기" or "Click: Toggle auto-use food", unpack(StyleService.muted))
+        GameTooltip:AddLine(ns.Tr("낚시 버프 음식", "Fishing Buff Food"), unpack(StyleService.accent))
+        GameTooltip:AddLine(ns.Tr("상태: ", "Status: ") .. (active and ns.Tr("|cff00ff00활성|r", "|cff00ff00Active|r") or ns.Tr("|cff8c94a3없음|r", "|cff8c94a3None|r")), 0.929, 0.957, 0.969)
+        GameTooltip:AddLine(string.format(ns.Tr("보유: %d개 · 자동 사용: %s", "In bags: %d · Auto: %s"), cnt, autoFood and ns.Tr("켬", "On") or ns.Tr("끔", "Off")), unpack(StyleService.muted))
+        GameTooltip:AddLine(ns.Tr("클릭: 음식 자동 사용 켜기/끄기", "Click: Toggle auto-use food"), unpack(StyleService.muted))
         GameTooltip:Show()
     end)
     foodBadge:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -373,12 +369,12 @@ function LiveFishingHUD.buildHUD()
 
     local poolBadge = makeHudButton(windowFrame, 16, "blue", StyleService.accent)
     poolBadge:SetPoint("RIGHT", windowFrame.clockTag, "LEFT", -6, 0)
-    poolBadge.label:SetText(isKo() and "어군 0" or "Pools 0")
+    poolBadge.label:SetText(ns.Tr("어군 %d", "Pools %d"):format(0))
     sizeButtonToLabel(poolBadge, 44, 10)
     poolBadge:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(isKo() and "실시간 어군 제보" or "Live Fishing Pools", unpack(StyleService.accent))
-        GameTooltip:AddLine(isKo() and "클릭: 현재 지역 지도에서 어군 위치 보기" or "Click: Show current zone pools on map", unpack(StyleService.muted))
+        GameTooltip:AddLine(ns.Tr("실시간 어군 제보", "Live Fishing Pools"), unpack(StyleService.accent))
+        GameTooltip:AddLine(ns.Tr("클릭: 현재 지역 지도에서 어군 위치 보기", "Click: Show current zone pools on map"), unpack(StyleService.muted))
         GameTooltip:Show()
     end)
     poolBadge:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -467,13 +463,13 @@ function LiveFishingHUD.buildHUD()
 
     local journalBtn = makeHudButton(windowFrame, 20, "steel", StyleService.accent)
     journalBtn:SetPoint("RIGHT", rightOfText, "LEFT", -4, 0)
-    journalBtn.label:SetText(L["도감"] or (isKo() and "도감" or "Journal"))
+    journalBtn.label:SetText(L["도감"])
     sizeButtonToLabel(journalBtn, 38, 12)
     journalBtn:HookScript("OnEnter", function(self)
         if not ns.Skin and self.SetBackdropBorderColor then self:SetBackdropBorderColor(unpack(StyleService.accent)) end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(L["낚시 기록 창"] .. " (/bzfish)", unpack(StyleService.accent))
-        GameTooltip:AddLine(isKo() and "클릭: 세션·도감·지역 창 열기" or "Click: Open Session, Journal & Zone window", unpack(StyleService.muted))
+        GameTooltip:AddLine(ns.Tr("클릭: 세션·도감·지역 창 열기", "Click: Open Session, Journal & Zone window"), unpack(StyleService.muted))
         GameTooltip:Show()
     end)
     journalBtn:HookScript("OnLeave", function(self)
@@ -547,13 +543,13 @@ function LiveFishingHUD.buildHUD()
             end
         end
         if self.journalBtn and self.journalBtn.label then
-            if setTextIfChanged("journal", self.journalBtn.label, L["도감"] or (isKo() and "도감" or "Journal")) then
+            if setTextIfChanged("journal", self.journalBtn.label, L["도감"]) then
                 sizeButtonToLabel(self.journalBtn, 38, 12)
                 btnsResized = true
             end
         end
         if self.rodBtn and self.rodBtn.label then
-            if setTextIfChanged("rod", self.rodBtn.label, isKo() and "낚싯대" or "Rod") then
+            if setTextIfChanged("rod", self.rodBtn.label, ns.Tr("낚싯대", "Rod")) then
                 sizeButtonToLabel(self.rodBtn, 36, 10)
                 btnsResized = true
             end
@@ -562,7 +558,7 @@ function LiveFishingHUD.buildHUD()
             local fActive = hasFishingFoodBuff()
             local fCnt = fishingFoodCount()
             local fAuto = ns.settings and ns.settings.autoFishFood
-            local fTxt = fActive and (isKo() and "음식✓" or "Food✓") or (fCnt > 0 and ((isKo() and "음식×" or "Food×") .. fCnt) or (isKo() and "음식" or "Food"))
+            local fTxt = fActive and ns.Tr("음식✓", "Food✓") or (fCnt > 0 and (ns.Tr("음식×", "Food×") .. fCnt) or ns.Tr("음식", "Food"))
             if setTextIfChanged("foodTxt", self.foodBadge.label, fTxt) then
                 sizeButtonToLabel(self.foodBadge, 34, 10)
                 btnsResized = true
@@ -653,7 +649,7 @@ function LiveFishingHUD.buildHUD()
                 end
                 if self.poolBadge then
                     if poolCount > 0 then
-                        local pTxt = isKo() and ("어군 " .. poolCount) or ("Pools " .. poolCount)
+                        local pTxt = ns.Tr("어군 %d", "Pools %d"):format(poolCount)
                         if setTextIfChanged("poolTxt", self.poolBadge.label, pTxt) then
                             sizeButtonToLabel(self.poolBadge, 42, 10)
                         end

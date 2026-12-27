@@ -71,28 +71,27 @@ function FishingJournalWindow.assembleSession(page)
     page.readyBox = readyBox
 
     -- 1-Click Action Strip
-    local koUI = (L["설정"] == "설정")
     local actionBar = CreateFrame("Frame", nil, page)
     actionBar:SetPoint("TOPLEFT", 0, -187)
     actionBar:SetPoint("TOPRIGHT", 0, -187)
     actionBar:SetHeight(22)
     local hasMg = type(rawget(_G, "BayzUI_MiniGames")) == "table" and type(_G.BayzUI_MiniGames.Toggle) == "function"
     local actDefs = {
-        { label = koUI and "낚싯대 교체" or "Swap Rod", onClick = function()
+        { label = ns.Tr("낚싯대 교체", "Swap Rod"), onClick = function()
             if InCombatLockdown and InCombatLockdown() then return end
             if ns.EquipBestPole then ns:EquipBestPole() end
             page:Tick()
         end },
-        { label = koUI and "현재 지역 지도" or "Zone Map", onClick = function()
+        { label = ns.Tr("현재 지역 지도", "Zone Map"), onClick = function()
             local mID = C_Map and C_Map.GetBestMapForUnit and select(2, pcall(C_Map.GetBestMapForUnit, "player"))
             if ns.ShowFishOnMap then ns:ShowFishOnMap(nil, mID) end
         end },
-        { label = koUI and "낚시 기록" or "Logs", onClick = function()
+        { label = L["설정"] == "설정" and "낚시 기록" or L["기록"], onClick = function()
             if ns.ToggleLogWindow then ns:ToggleLogWindow() end
         end },
     }
     if hasMg then
-        actDefs[#actDefs + 1] = { label = L["미니게임"] or (koUI and "미니게임" or "Mini Games"), tone = "gold", onClick = function()
+        actDefs[#actDefs + 1] = { label = L["미니게임"], tone = "gold", onClick = function()
             local mg = rawget(_G, "BayzUI_MiniGames")
             if type(mg) == "table" and type(mg.Toggle) == "function" then pcall(mg.Toggle) end
         end }
@@ -171,7 +170,6 @@ function FishingJournalWindow.assembleSession(page)
             self.gold:SetText(L["수익"] .. " " .. totalStr .. "  |cff8c94a3·|r  " .. gphStr)
         end
         if self.readyBox then
-            local ko = (L["설정"] == "설정")
             local wornID = GetInventoryItemID and GetInventoryItemID("player", 16)
             local hasPole = ns:HasPole()
             local rodText
@@ -180,31 +178,31 @@ function FishingJournalWindow.assembleSession(page)
                 local bonus = (gm and gm.resolvePoleBonus and gm.resolvePoleBonus(wornID)) or 0
                 rodText = "|cff60cea3" .. ns:ItemName(wornID) .. (bonus > 0 and (" (+" .. bonus .. ")") or "") .. "|r"
             else
-                rodText = ko and "|cffd9a066낚싯대 미착용|r" or "|cffd9a066No rod equipped|r"
+                rodText = ns.Tr("|cffd9a066낚싯대 미착용|r", "|cffd9a066No rod equipped|r")
             end
             local best = ns.DoubleClickCastEngine and ns.DoubleClickCastEngine.resolveBestLure and ns.DoubleClickCastEngine.resolveBestLure()
             local cntFn = (C_Item and C_Item.GetItemCount) or GetItemCount
             local lureCnt = (best and cntFn and (ns.CoerceSafeNumber and ns.CoerceSafeNumber(ns.UnwrapSafeValue(cntFn, best.id)) or 0)) or 0
             local autoLure = ns.settings and ns.settings.autoLure
-            local lureTag = string.format(ko and "미끼 %d개 (%s)" or "Lure ×%d (%s)", lureCnt, autoLure and (ko and "자동" or "Auto") or (ko and "수동" or "Manual"))
+            local lureTag = string.format(ns.Tr("미끼 %d개 (%s)", "Lure ×%d (%s)"), lureCnt, autoLure and ns.Tr("자동", "Auto") or ns.Tr("수동", "Manual"))
             self.readyBox.line1:SetText(rodText .. "  |cff556677·|r  " .. lureTag)
 
             local hasFoodBuff = ns.DoubleClickCastEngine.fishingFoodActive()
             local foodCnt = ns.DoubleClickCastEngine.fishingFoodCount()
-            local foodTag = hasFoodBuff and (ko and "|cff60cea3음식 버프 활성|r" or "|cff60cea3Food Active|r")
-                or (string.format(ko and "음식 %d개" or "Food ×%d", foodCnt))
+            local foodTag = hasFoodBuff and ns.Tr("|cff60cea3음식 버프 활성|r", "|cff60cea3Food Active|r")
+                or (string.format(ns.Tr("음식 %d개", "Food ×%d"), foodCnt))
             local skillTag
             if rank and needSkill then
                 local total = rank + (mod or 0)
                 if total < needSkill then
-                    skillTag = string.format(ko and "|cffd9a066숙련 %d/%d 부족|r" or "|cffd9a066Skill %d/%d low|r", total, needSkill)
+                    skillTag = string.format(ns.Tr("|cffd9a066숙련 %d/%d 부족|r", "|cffd9a066Skill %d/%d low|r"), total, needSkill)
                 else
-                    skillTag = string.format(ko and "|cff60cea3숙련 %d/%d 충분|r" or "|cff60cea3Skill %d/%d OK|r", total, needSkill)
+                    skillTag = string.format(ns.Tr("|cff60cea3숙련 %d/%d 충분|r", "|cff60cea3Skill %d/%d OK|r"), total, needSkill)
                 end
             elseif rank then
-                skillTag = string.format(ko and "숙련 %d" or "Skill %d", rank + (mod or 0))
+                skillTag = string.format(ns.Tr("숙련 %d", "Skill %d"), rank + (mod or 0))
             else
-                skillTag = ko and "숙련 -" or "Skill -"
+                skillTag = ns.Tr("숙련 -", "Skill -")
             end
             self.readyBox.line2:SetText(foodTag .. "  |cff556677·|r  " .. skillTag)
         end
@@ -324,7 +322,7 @@ function FishingJournalWindow.assembleZone(page)
     poolRow:SetHeight(20)
     page.poolChip = StyleService:Text(poolRow, 10, StyleService.accent)
     page.poolChip:SetPoint("LEFT", 0, 0)
-    page.poolOnlyBtn = StyleService:Button(poolRow, (L["설정"] == "설정") and "어군 핀만 보기" or "Pools Only", function()
+    page.poolOnlyBtn = StyleService:Button(poolRow, ns.Tr("어군 핀만 보기", "Pools Only"), function()
         if not ns.settings then return end
         local currentlyPoolOnly = ns.settings.showPools == true and ns.settings.showExpected == false
         if currentlyPoolOnly then
@@ -380,15 +378,13 @@ function FishingJournalWindow.assembleZone(page)
         if grandTotal > 0 then apiInfo[#apiInfo + 1] = string.format(L["내 기록 %d마리"], grandTotal) end
         self.info:SetText(table.concat(apiInfo, " · "))
         if self.poolChip then
-            local ko = (L["설정"] == "설정")
             local livePools = ns.GetLiveFishingPools and mapID and ns:GetLiveFishingPools(mapID) or {}
             local cnt = type(livePools) == "table" and #livePools or 0
-            self.poolChip:SetText(string.format(ko and "실시간 어군: %d곳" or "Live pools: %d", cnt))
+            self.poolChip:SetText(string.format(ns.Tr("실시간 어군: %d곳", "Live pools: %d"), cnt))
         end
         if self.poolOnlyBtn then
-            local ko = (L["설정"] == "설정")
             local isOnly = ns.settings and ns.settings.showPools == true and ns.settings.showExpected == false
-            local txt = isOnly and (ko and "어군 핀만 (켬)" or "Pools Only (On)") or (ko and "어군 핀만 보기" or "Pools Only")
+            local txt = isOnly and ns.Tr("어군 핀만 (켬)", "Pools Only (On)") or ns.Tr("어군 핀만 보기", "Pools Only")
             if self.poolOnlyBtn.t then
                 self.poolOnlyBtn.t:SetText(txt)
                 local getW = self.poolOnlyBtn.t.GetUnboundedStringWidth or self.poolOnlyBtn.t.GetStringWidth
@@ -569,8 +565,7 @@ function FishingJournalWindow.assembleGolden(page)
                 GameTooltip:AddLine(L["권장 숙련 %s"]:format("|cff45c7e0" .. tostring(s.skill) .. "|r"), unpack(StyleService.muted))
             end
             if s.hasCommunityPrice then
-                local isKo = (L["설정"] == "설정")
-                GameTooltip:AddLine(isKo and "시세: 커뮤니티 공유 시세 반영" or "Prices: Community AH fallback active", 0.478, 0.855, 0.831)
+                GameTooltip:AddLine(ns.Tr("시세: 커뮤니티 공유 시세 반영", "Prices: Community AH fallback active"), 0.478, 0.855, 0.831)
             end
             if ns.GetLiveFishingPools then
                 local livePools = ns:GetLiveFishingPools(s.mapID)

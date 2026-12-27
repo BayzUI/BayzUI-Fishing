@@ -38,7 +38,9 @@ local function isKo()
 end
 
 local function tr(ko, en)
-    return isKo() and ko or en
+    if isKo() then return ko end
+    local text = type(L) == "table" and L[ko] or ko
+    return text ~= ko and text or en
 end
 
 local function safeNum(v)
@@ -418,38 +420,24 @@ end
 function ns:FormatLivePoolsHeader(pools)
     if type(pools) ~= "table" or #pools == 0 then return nil end
     local ageMin = safeNum(pools[1].ageMin) or 0
-    if isKo() then
-        if ageMin < 1 then return "실시간 어군 제보 · 방금" end
-        return format("실시간 어군 제보 · %d분 전", ageMin)
-    end
-    if ageMin < 1 then return "Live Fishing Pools · just now" end
-    return format("Live Fishing Pools · %dm ago", ageMin)
+    if ageMin < 1 then return tr("실시간 어군 제보 · 방금", "Live Fishing Pools · just now") end
+    return format(tr("실시간 어군 제보 · %d분 전", "Live Fishing Pools · %dm ago"), ageMin)
 end
 
 function ns:FormatLivePoolsBadge(pools)
     if type(pools) ~= "table" or #pools == 0 then return nil end
     local ageMin = safeNum(pools[1].ageMin) or 0
-    if isKo() then
-        local ago = ageMin < 1 and "방금" or format("%d분 전", ageMin)
-        return format("어군 %d · %s", #pools, ago)
-    end
-    local ago = ageMin < 1 and "now" or format("%dm ago", ageMin)
-    return format("%d live · %s", #pools, ago)
+    local ago = ageMin < 1 and tr("방금", "now") or format(tr("%d분 전", "%dm ago"), ageMin)
+    return format(tr("어군 %d · %s", "%d live · %s"), #pools, ago)
 end
 
 local function formatMinCountdown(totalMin)
     totalMin = max(0, floor(totalMin or 0))
     local h = floor(totalMin / 60)
     local m = totalMin % 60
-    if isKo() then
-        if h > 0 and m > 0 then return format("%d시간 %d분", h, m) end
-        if h > 0 then return format("%d시간", h) end
-        return format("%d분", m)
-    else
-        if h > 0 and m > 0 then return format("%dh %dm", h, m) end
-        if h > 0 then return format("%dh", h) end
-        return format("%dm", m)
-    end
+    if h > 0 and m > 0 then return format(tr("%d시간 %d분", "%dh %dm"), h, m) end
+    if h > 0 then return format(tr("%d시간", "%dh"), h) end
+    return format(tr("%d분", "%dm"), m)
 end
 
 local function formatShortHM(totalMin)
@@ -745,13 +733,13 @@ function ns:NavigateToFishingSpot(mapID, itemID, label)
                 if etaSec and etaSec > 0 then
                     local sec = floor(etaSec + 0.5)
                     if sec < 60 then
-                        etaStr = isKo() and (tostring(sec) .. "초") or (tostring(sec) .. "s")
+                        etaStr = format(tr("%d초", "%ds"), sec)
                     else
                         local m, s = floor(sec / 60), sec % 60
                         if s == 0 then
-                            etaStr = isKo() and (tostring(m) .. "분") or (tostring(m) .. "m")
+                            etaStr = format(tr("%d분", "%dm"), m)
                         else
-                            etaStr = isKo() and (tostring(m) .. "분 " .. tostring(s) .. "초") or (tostring(m) .. "m " .. tostring(s) .. "s")
+                            etaStr = format(tr("%d분 %d초", "%dm %ds"), m, s)
                         end
                     end
                 end

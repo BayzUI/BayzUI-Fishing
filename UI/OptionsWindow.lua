@@ -21,7 +21,9 @@ local ICON = (StyleService and StyleService.ICON) or "Interface\\AddOns\\BayzUI-
 local settingsWin, canvasHandle
 
 local function tr(ko, en)
-    return (L["설정"] == "설정") and ko or en
+    if L["설정"] == "설정" then return ko end
+    local text = ko and L[ko]
+    return text ~= ko and text or en
 end
 
 function SettingsDialog.resolveKeyList()

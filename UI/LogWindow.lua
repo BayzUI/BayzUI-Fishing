@@ -252,15 +252,14 @@ function LogWindow.Build()
     end)
     close:SetScript("OnClick", function() f:Hide() end)
 
-    local koUI = (L["설정"] == "설정")
-    local mapBtn = smallButton(f, koUI and "지역 지도" or "Zone Map", function()
+    local mapBtn = smallButton(f, ns.Tr("지역 지도", "Zone Map"), function()
         local mID = C_Map and C_Map.GetBestMapForUnit and select(2, pcall(C_Map.GetBestMapForUnit, "player"))
         if ns.ShowFishOnMap then ns:ShowFishOnMap(nil, mID) end
     end)
     mapBtn:SetPoint("RIGHT", close, "LEFT", -6, 0)
     f.mapBtn = mapBtn
 
-    local journalLinkBtn = smallButton(f, koUI and "도감/세션" or "Journal", function()
+    local journalLinkBtn = smallButton(f, ns.Tr("도감/세션", "Journal"), function()
         if ns.OpenWindowTab then ns:OpenWindowTab("session") elseif ns.ToggleWindow then ns:ToggleWindow("session") end
     end)
     journalLinkBtn:SetPoint("RIGHT", mapBtn, "LEFT", -4, 0)
