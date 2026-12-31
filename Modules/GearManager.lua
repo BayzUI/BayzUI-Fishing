@@ -127,8 +127,10 @@ ns:SubscribeAddonEvent("PLAYER_EQUIPMENT_CHANGED", function(slot)
             swapNote(function() return string.format(L["낚싯대 착용 전 장비를 기억했어요: %s"], FishingGearManager.weaponSetText(set)) end,
                 { set[16], set[17] })
         end
+        FishingGearManager.outfitPoleOn()
     elseif ns.db then
         lastWeapons = FishingGearManager.wornWeapons()
+        if not poleBeforeCombat then FishingGearManager.outfitPoleOff() end
         if not poleBeforeCombat then FishingGearManager.rememberWeapons(nil) end
     end
 end)
@@ -166,6 +168,7 @@ ns:SubscribeAddonEvent("PLAYER_REGEN_ENABLED", function()
             end
         end)
     elseif not FishingGearManager.poleInMainHand() then
+        FishingGearManager.outfitPoleOff()
         FishingGearManager.rememberWeapons(nil)
     end
 end)
@@ -247,6 +250,51 @@ function FishingGearManager.snapshotOutfit()
     return snap
 end
 
+-- The saved outfit also carries `set` (items of the fishing set), `worn` (the pole was in
+-- hand with this outfit saved) and `off` (it was taken off without going through us).
+function FishingGearManager.fishingSetItems(setID)
+    local ok, ids = false, nil
+    if C_EquipmentSet and C_EquipmentSet.GetItemIDs then ok, ids = pcall(C_EquipmentSet.GetItemIDs, setID) end
+    if not ok or type(ids) ~= "table" then return nil end
+    local items = {}
+    for _, id in pairs(ids) do
+        if type(id) == "number" and id > 1 then items[id] = true end
+    end
+    return items
+end
+
+-- Fishing gear that is still on keeps the item saved before it; everything else is what
+-- the player wears now.
+function FishingGearManager.refreshOutfit(old, items, weapons)
+    local snap = FishingGearManager.snapshotOutfit()
+    snap.set = items
+    if type(old) ~= "table" then return snap end
+    for _, slot in ipairs(OUTFIT_SLOTS) do
+        if slot < 16 and snap[slot] and items and items[snap[slot]] then snap[slot] = old[slot] end
+    end
+    if weapons then
+        snap[16], snap[17] = weapons[16], weapons[17]
+    elseif FishingGearManager.poleInMainHand() or (items and items[snap[16]]) then
+        snap[16], snap[17] = old[16], old[17]
+    end
+    return snap
+end
+
+function FishingGearManager.outfitPoleOff()
+    local snap = FishingGearManager.savedOutfit()
+    if type(snap) == "table" and snap.worn then snap.off = true end
+end
+
+function FishingGearManager.outfitPoleOn()
+    local snap = FishingGearManager.savedOutfit()
+    if type(snap) ~= "table" then return end
+    if snap.off then
+        snap = FishingGearManager.refreshOutfit(snap, snap.set, FishingGearManager.savedWeapons())
+        FishingGearManager.rememberOutfit(snap)
+    end
+    snap.worn = true
+end
+
 function FishingGearManager.hasLockedSlot()
     if type(IsInventoryItemLocked) ~= "function" then return false end
     for _, slot in ipairs(OUTFIT_SLOTS) do
@@ -270,9 +318,8 @@ function FishingGearManager.equipEquipmentSetByName(setName)
         return true
     end
     pendingSetName, pendingSetTries = nil, 0
-    if not FishingGearManager.savedOutfit() then
-        FishingGearManager.rememberOutfit(FishingGearManager.snapshotOutfit())
-    end
+    FishingGearManager.rememberOutfit(FishingGearManager.refreshOutfit(
+        FishingGearManager.savedOutfit(), FishingGearManager.fishingSetItems(setID)))
     local okUse, used = pcall(C_EquipmentSet.UseEquipmentSet, setID)
     return okUse and used ~= false
 end

@@ -577,6 +577,7 @@ function DoubleClickCastEngine.onWorldMouseDown(button)
     local macro = DoubleClickCastEngine.assembleMacro()
     if not macro or macro == "" then return end
     castButton:SetAttribute("macrotext", macro)
+    lastMacro = macro
     dblArmed = true
     if SetOverrideBindingClick then
         pcall(SetOverrideBindingClick, dblOwner, true, "BUTTON2", "BayzUI_FishingCastButton", "LeftButton")
