@@ -1,7 +1,9 @@
-# v1.0.10
+# v1.0.11
 
 ### 한국어
-- 개선: 독일어, 프랑스어, 스페인어, 러시아어, 중국어(간체·번체)에서 영어로 나오던 낚시 창, 기록 창, 설정 창, 작은 낚시 창(HUD)의 글을 각 언어로 번역했습니다. 황금 어장, 낚시 시계, 어군 제보와 남은 시간도 포함합니다.
+- 수정: 오른쪽 클릭으로 낚시한 뒤 원버튼 키가 예전 동작을 하던 문제를 고쳤습니다.
+- 수정: 낚시가 끝나면 오래전에 저장된 장비가 아니라 낚시 직전에 입던 장비로 돌아갑니다.
 
 ### English
-- Improved: the fishing window, log, settings and the small fishing HUD are now fully translated in German, French, Spanish, Russian and Chinese (Simplified and Traditional). This includes golden spots, the fish clock, reported pools and remaining times.
+- Fixed: after fishing with right-click, the one-button key could repeat an old action.
+- Fixed: after fishing you get back the gear you wore just before, not an older saved outfit.
